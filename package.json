@@ -1,1 +1,43 @@
-{"name":"listening-lab","version":"0.1.0","private":true,"packageManager":"pnpm@10.12.1","engines":{"node":">=22","pnpm":">=10"},"scripts":{"nx":"nx","dev":"nx run-many -t serve -p api web worker","build":"nx run-many -t build","typecheck":"nx run-many -t typecheck","db:generate":"prisma generate --schema=libs/database/prisma/schema.prisma","db:validate":"prisma validate --schema=libs/database/prisma/schema.prisma","db:migrate:dev":"prisma migrate dev --schema=libs/database/prisma/schema.prisma","db:studio":"prisma studio --schema=libs/database/prisma/schema.prisma"},"devDependencies":{"@nx/angular":"^21.0.0","@nx/js":"^21.0.0","@nx/nest":"^21.0.0","@nx/node":"^21.0.0","@nx/workspace":"^21.0.0","nx":"^21.0.0","prisma":"^6.8.0","typescript":"~5.8.3"},"dependencies":{"@prisma/client":"^6.8.0"}}
+{
+  "name": "listening-lab",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.12.1",
+  "engines": {
+    "node": ">=22",
+    "pnpm": ">=10"
+  },
+  "scripts": {
+    "nx": "nx",
+    "dev": "nx run-many -t serve -p api web worker",
+    "build": "nx run-many -t build",
+    "typecheck": "nx run-many -t typecheck",
+    "db:generate": "prisma generate --schema=libs/database/prisma/schema.prisma",
+    "db:validate": "prisma validate --schema=libs/database/prisma/schema.prisma",
+    "db:migrate:dev": "prisma migrate dev --schema=libs/database/prisma/schema.prisma",
+    "db:studio": "prisma studio --schema=libs/database/prisma/schema.prisma"
+  },
+  "devDependencies": {
+    "@nx/angular": "^21.0.0",
+    "@nx/js": "^21.0.0",
+    "@nx/nest": "^21.0.0",
+    "@nx/node": "^21.0.0",
+    "@nx/workspace": "^21.0.0",
+    "nx": "^21.0.0",
+    "prisma": "^6.8.0",
+    "typescript": "~5.8.3",
+    "@angular/build": "^20.0.0",
+    "@angular/compiler-cli": "^20.0.0",
+    "@types/node": "^22.0.0"
+  },
+  "dependencies": {
+    "@angular/common": "^20.0.0",
+    "@angular/compiler": "^20.0.0",
+    "@angular/core": "^20.0.0",
+    "@angular/platform-browser": "^20.0.0",
+    "@angular/router": "^20.0.0",
+    "rxjs": "^7.8.0",
+    "tslib": "^2.8.0",
+    "zone.js": "^0.15.0"
+  }
+}
