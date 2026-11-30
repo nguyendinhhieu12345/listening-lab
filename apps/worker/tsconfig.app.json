@@ -1,0 +1,1 @@
+{"extends":"../../tsconfig.base.json","compilerOptions":{"module":"commonjs","moduleResolution":"node","target":"ES2022","outDir":"../../dist/out-tsc/worker","types":["node"]},"include":["src/**/*.ts"]}
