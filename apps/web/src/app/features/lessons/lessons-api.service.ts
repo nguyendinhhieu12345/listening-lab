@@ -20,7 +20,7 @@ export interface TranscriptSegment {
   words: Array<{ text: string; startMs: number; endMs: number }>;
 }
 
-export interface LessonDetail {
+export interface LessonHistoryItem {\n  id: string;\n  title: string;\n  originalName: string;\n  status: LessonStatus;\n  durationMs: number | null;\n  createdAt: string;\n}\n\nexport interface LessonDetail {
   id: string;
   title: string;
   originalName: string;
@@ -54,7 +54,7 @@ export class LessonsApiService {
     return `${this.baseUrl}/${encodeURIComponent(id)}/audio`;
   }
 
-  getById(id: string): Observable<LessonDetail> {
+  getHistory(): Observable<LessonHistoryItem[]> {\n    return this.http.get<LessonHistoryItem[]>(this.baseUrl);\n  }\n\n  getById(id: string): Observable<LessonDetail> {
     return this.http.get<LessonDetail>(`${this.baseUrl}/${encodeURIComponent(id)}`);
   }
 }
