@@ -103,10 +103,27 @@ export class LessonUploadComponent {
     const segment = segments[index];
     const audio = this.audioPlayer?.nativeElement;
     if (!segment || !audio) return;
+
+    // Pause first and wait for the media element to finish seeking to this sentence.
+    audio.pause();
     this.activeSegmentIndex.set(index);
     this.sentencePlayback.set(true);
-    audio.currentTime = segment.startMs / 1000;
-    void audio.play();
+    const targetTime = Math.max(0, segment.startMs / 1000);
+    const onSeeked = (): void => {
+      audio.removeEventListener('seeked', onSeeked);
+      if (!this.sentencePlayback() || this.activeSegmentIndex() !== index) return;
+      void audio.play().catch(() => {
+        this.sentencePlayback.set(false);
+        this.errorMessage.set('Không thể phát câu này. Hãy thử phát lại audio.');
+      });
+    };
+
+    if (Math.abs(audio.currentTime - targetTime) < 0.04 && !audio.seeking) {
+      onSeeked();
+      return;
+    }
+    audio.addEventListener('seeked', onSeeked, { once: true });
+    audio.currentTime = targetTime;
   }
 
   onAudioTimeUpdate(): void {
@@ -122,7 +139,7 @@ export class LessonUploadComponent {
     }
     if (this.sentencePlayback()) {
       const selected = segments[this.activeSegmentIndex()];
-      if (selected && timeMs >= selected.endMs) {
+      if (selected && timeMs >= selected.endMs - 30) {
         if (this.repeatSentence()) {
           audio.currentTime = selected.startMs / 1000;
           void audio.play();
