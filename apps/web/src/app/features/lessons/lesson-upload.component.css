@@ -113,3 +113,5 @@ footer{text-align:center;color:#98a0b0;font-size:11px;margin-top:44px}
 .vocabulary-chip strong{font-size:14px}
 .vocabulary-chip span:not(.level-tag){font-size:11px;line-height:1.4}
 @media(max-width:680px){.flashcard{min-height:205px;padding:20px}.flashcard-controls{gap:9px}}
+
+.sidebar-column{display:grid;align-content:start;gap:0;min-width:0}
