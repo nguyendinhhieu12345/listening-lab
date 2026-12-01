@@ -10,7 +10,8 @@
         "main": "apps/worker/src/main.ts",
         "tsConfig": "apps/worker/tsconfig.app.json",
         "outputPath": "dist/apps/worker",
-        "rootDir": "."
+        "rootDir": ".",
+        "outputFileName": "apps/worker/src/main.js"
       }
     },
     "serve": {
