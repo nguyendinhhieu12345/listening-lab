@@ -233,6 +233,12 @@ export class LessonUploadComponent {
     else this.exerciseIndex.set(count);
     this.clozeAnswer.set('');
     this.dictationAnswer.set('');
+    this.comprehensionAnswered.set(false);
+    this.comprehensionAnswer.set('');
+    this.comprehensionFeedback.set('');
+    this.shadowTranscript.set('');
+    this.shadowScore.set(null);
+    this.shadowFeedback.set('');
     if (clearFeedback) this.practiceFeedback.set('');
   }
 
@@ -242,6 +248,11 @@ export class LessonUploadComponent {
     this.dictationAnswer.set('');
     this.practiceFeedback.set('');
     this.clozeResult.set('');
+    this.comprehensionAnswered.set(false);
+    this.comprehensionAnswer.set('');
+    this.comprehensionFeedback.set('');
+    this.shadowTranscript.set('');
+    this.shadowScore.set(null);
   }
 
   restartExercise(): void {
@@ -252,6 +263,11 @@ export class LessonUploadComponent {
     this.clozeResult.set('');
     this.clozeAnswer.set('');
     this.dictationAnswer.set('');
+    this.comprehensionAnswered.set(false);
+    this.comprehensionAnswer.set('');
+    this.comprehensionFeedback.set('');
+    this.shadowTranscript.set('');
+    this.shadowScore.set(null);
   }
 
   @HostListener('window:keydown', ['$event'])
