@@ -53,6 +53,13 @@ export class LessonUploadComponent {
   private recorder: MediaRecorder | null = null;
   private recordingChunks: BlobPart[] = [];
 
+  readonly vocabularyLevelFilter = signal<'A2+' | 'all'>('A2+');
+  readonly shadowTranscript = signal('');
+  readonly shadowScore = signal<number | null>(null);
+  readonly shadowFeedback = signal('');
+  readonly isRecognizing = signal(false);
+  private speechRecognition: { start: () => void; stop: () => void; onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onerror: (() => void) | null; onend: (() => void) | null } | null = null;
+
 
   audioUrl(id: string): string { return this.api.audioUrl(id); }
 
@@ -278,15 +285,91 @@ export class LessonUploadComponent {
   }
 
   checkComprehension(answer: string): void {
+    if (this.comprehensionAnswered()) return;
     const expected = this.lesson()?.transcript?.segments[this.exerciseIndex()]?.text ?? '';
     this.comprehensionAnswered.set(true);
+    this.comprehensionAnswer.set(answer);
     if (this.normalizeAnswer(answer) === this.normalizeAnswer(expected)) {
       this.comprehensionScore.update(value => value + 1);
-      this.comprehensionFeedback.set('Correct. You identified the sentence you heard.');
+      this.comprehensionFeedback.set('Đúng. Lựa chọn này khớp với nội dung được phát. Các lựa chọn còn lại là những câu khác trong cùng bài nghe, không khớp với câu ở thời điểm này.');
     } else {
-      this.comprehensionFeedback.set('Not quite. Replay the audio and try to identify the sentence.');
+      this.comprehensionFeedback.set('Chưa đúng. Đáp án đúng là câu: “' + expected + '”. Lựa chọn của bạn là một câu khác trong transcript nên không khớp với âm thanh vừa nghe. Hãy phát lại và chú ý các từ khóa phân biệt.');
     }
-    this.comprehensionAnswer.set(answer);
+  }
+
+  vocabularyLevel(word: string): string {
+    const a2 = new Set(['appointment','arrange','available','borrow','business','careful','choose','comfortable','customer','decide','different','enough','experience','explain','future','healthy','important','invite','message','minute','necessary','offer','order','possible','prepare','problem','promise','remember','restaurant','service','special','suggest','travel','usually','weather']);
+    const b1 = new Set(['achieve','although','audience','behavior','benefit','challenge','compare','consider','conversation','culture','develop','environment','improve','include','increase','opportunity','opinion','organize','probably','purpose','relationship','similar','solution','support','technology','understand']);
+    const b2 = new Set(['accurate','alternative','approach','assume','circumstance','consequence','effective','essential','evaluate','evidence','factor','indicate','individual','issue','maintain','occur','particularly','participate','require','specific','strategy','therefore']);
+    if (b2.has(word)) return 'B2';
+    if (b1.has(word)) return 'B1';
+    if (a2.has(word)) return 'A2';
+    return 'A1/Unclassified';
+  }
+
+  vocabularyEntries(): Array<{ word: string; level: string; count: number }> {
+    const counts = new Map<string, number>();
+    for (const segment of this.lesson()?.transcript?.segments ?? []) {
+      for (const match of segment.text.toLowerCase().matchAll(/[a-z']{3,}/g)) {
+        const word = match[0];
+        counts.set(word, (counts.get(word) ?? 0) + 1);
+      }
+    }
+    return [...counts.entries()]
+      .map(([word, count]) => ({ word, count, level: this.vocabularyLevel(word) }))
+      .filter(item => this.vocabularyLevelFilter() === 'all' || item.level !== 'A1/Unclassified')
+      .sort((a, b) => {
+        const rank: Record<string, number> = { B2: 0, B1: 1, A2: 2, 'A1/Unclassified': 3 };
+        return rank[a.level] - rank[b.level] || b.count - a.count;
+      }).slice(0, 80);
+  }
+
+  async startShadowRecognition(): Promise<void> {
+    const speechWindow = window as unknown as {
+      SpeechRecognition?: new () => typeof this.speechRecognition;
+      webkitSpeechRecognition?: new () => typeof this.speechRecognition;
+    };
+    const Recognition = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
+    if (!Recognition) {
+      this.shadowFeedback.set('Trình duyệt chưa hỗ trợ nhận diện giọng nói. Hãy dùng Chrome/Edge và cấp quyền microphone.');
+      return;
+    }
+    const recognition = new Recognition();
+    if (!recognition) return;
+    this.speechRecognition = recognition;
+    recognition.onresult = event => {
+      const spoken = Array.from(event.results).map(result => result[0]?.transcript ?? '').join(' ').trim();
+      this.shadowTranscript.set(spoken);
+      const expected = this.lesson()?.transcript?.segments[this.exerciseIndex()]?.text ?? '';
+      this.shadowScore.set(this.wordMatchPercent(expected, spoken));
+      this.shadowFeedback.set('Đây là độ khớp từ sau khi chuyển giọng nói thành văn bản, không phải điểm phát âm/accent.');
+    };
+    recognition.onerror = () => {
+      this.isRecognizing.set(false);
+      this.shadowFeedback.set('Không nhận diện được giọng nói. Kiểm tra quyền microphone và thử lại.');
+    };
+    recognition.onend = () => this.isRecognizing.set(false);
+    this.shadowTranscript.set('');
+    this.shadowScore.set(null);
+    this.shadowFeedback.set('Đang nghe bạn đọc câu này…');
+    this.isRecognizing.set(true);
+    recognition.start();
+  }
+
+  stopShadowRecognition(): void {
+    this.speechRecognition?.stop();
+    this.isRecognizing.set(false);
+  }
+
+  private wordMatchPercent(expected: string, actual: string): number {
+    const a = this.normalizeAnswer(expected).split(' ').filter(Boolean);
+    const b = this.normalizeAnswer(actual).split(' ').filter(Boolean);
+    if (!a.length) return 0;
+    const dp = Array.from({ length: a.length + 1 }, () => Array<number>(b.length + 1).fill(0));
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+      dp[i][j] = a[i - 1] === b[j - 1] ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1]);
+    }
+    return Math.round((dp[a.length][b.length] / a.length) * 100);
   }
 
   vocabularyWords(): string[] {
