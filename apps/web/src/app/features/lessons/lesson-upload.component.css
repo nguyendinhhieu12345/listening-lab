@@ -86,3 +86,9 @@
 .vocabulary-chip span{font-size:10px;color:#667085;font-weight:500}
 .vocabulary-chip.saved{border-color:#b9c2ff;background:#f0f2ff;color:#3546bd}
 .practice-panel audio{display:block;width:100%;margin:12px 0}
+
+.comprehension-options{display:grid;gap:9px;margin:14px 0}
+.comprehension-option{display:flex;align-items:flex-start;gap:10px;text-align:left;border:1px solid #e2e6ef;border-radius:10px;padding:12px;background:#fff;color:#30394d;line-height:1.45;cursor:pointer}
+.comprehension-option span{display:grid;place-items:center;flex:0 0 24px;height:24px;border-radius:50%;background:#f0f2f8;color:#56617a;font-size:11px;font-weight:800}
+.comprehension-option.selected{border-color:#6675e8;background:#f2f3ff}
+.comprehension-option:disabled{cursor:default;opacity:.9}
