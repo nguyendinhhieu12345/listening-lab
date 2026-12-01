@@ -2,9 +2,13 @@
   "name": "@listening-lab/worker",
   "private": true,
   "dependencies": {
-    "@prisma/client": "^6.8.0",
     "bullmq": "^5.0.0",
     "dotenv": "^16.4.7",
-    "ioredis": "^5.4.0"
+    "ioredis": "^5.4.0",
+    "@prisma/adapter-pg": "7.10.1",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.15.5"
   }
 }
