@@ -1,9 +1,9 @@
 <section class="practice-panel shadowing-panel">
-                  <div class="practice-heading"><span class="eyebrow">SHADOWING · ONE SENTENCE AT A TIME</span><span class="muted">Sentence {{ exerciseIndex() + 1 }} / {{ transcript.segments.length }}</span></div>
-                  @if (transcript.segments[exerciseIndex()]; as shadowSegment) {
-                    <div class="shadow-progress"><span [style.width.%]="((exerciseIndex() + 1) / transcript.segments.length) * 100"></span></div>
+                  <div class="practice-heading"><span class="eyebrow">SHADOWING · ONE SENTENCE AT A TIME</span><span class="muted">Sentence {{ exerciseIndex() + 1 }} / {{ segments.length }}</span></div>
+                  @if (segments[exerciseIndex()]; as shadowSegment) {
+                    <div class="shadow-progress"><span [style.width.%]="((exerciseIndex() + 1) / segments.length) * 100"></span></div>
                     <p class="exercise-hint">1. Nghe mẫu · 2. Đọc lại câu này · 3. Nhận diện giọng nói và so khớp văn bản.</p>
                     <div class="shadow-target">{{ shadowSegment.text }}</div>
-                    <button type="button" class="listen-button" (click)="playSegment(exerciseIndex())">▶ Listen to this sentence</button>
+                    <button type="button" class="listen-button" (click)="playSentence.emit(exerciseIndex())">▶ Listen to this sentence</button>
                     @if (!isRecognizing()) {
                       <button type="button" class="primary-button" (click)="startShadowRecognition()">🎙 Record & score this sentence</button>
