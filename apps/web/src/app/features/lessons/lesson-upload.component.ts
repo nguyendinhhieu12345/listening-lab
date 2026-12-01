@@ -3,7 +3,7 @@ import { Component, DestroyRef, ElementRef, HostListener, ViewChild, inject, sig
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { timer, switchMap, takeWhile } from 'rxjs';
-import { LessonDetail, LessonHistoryItem, LessonsApiService } from './lessons-api.service';\nimport { LessonHistoryComponent } from './lesson-history.component';
+import { LessonDetail, LessonHistoryItem, LessonsApiService } from './lessons-api.service';\nimport { LessonHistoryComponent } from './lesson-history.component';\nimport { AudioControlsComponent } from './audio-controls.component';\nimport { TranscriptListComponent } from './transcript-list.component';
 
 interface SpeechRecognitionResultLike {
   transcript: string;
@@ -25,7 +25,7 @@ interface SpeechRecognitionLike {
 @Component({
   selector: 'll-lesson-upload',
   standalone: true,
-  imports: [CommonModule, LessonHistoryComponent],
+  imports: [CommonModule, LessonHistoryComponent, AudioControlsComponent, TranscriptListComponent],
   templateUrl: './lesson-upload.component.html',
   styleUrls: ['./lesson-upload.component.css'],
 })
