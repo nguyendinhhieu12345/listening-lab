@@ -1,6 +1,110 @@
-import { Worker } from 'bullmq';
+import 'dotenv/config';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { Worker, Job } from 'bullmq';
 import IORedis from 'ioredis';
-const connection=new IORedis({host:process.env.REDIS_HOST??'localhost',port:Number(process.env.REDIS_PORT??6379),password:process.env.REDIS_PASSWORD||undefined,maxRetriesPerRequest:null});
-const worker=new Worker('audio-processing',async job=>{console.log(`Processing ${job.id}: ${job.name}`); if(job.name==='transcribe-audio'){const url=process.env.AI_SERVICE_URL??'http://localhost:8001';const response=await fetch(`${url}/health`);if(!response.ok)throw new Error(`AI service health check failed: ${response.status}`);return {accepted:true,note:'Connect transcription workflow here'};}throw new Error(`Unsupported job type: ${job.name}`);},{connection,concurrency:2});
-worker.on('completed',job=>console.log(`Job ${job.id} completed`));worker.on('failed',(job,error)=>console.error(`Job ${job?.id} failed`,error));
-async function shutdown():Promise<void>{await worker.close();await connection.quit();} process.on('SIGINT',()=>void shutdown());process.on('SIGTERM',()=>void shutdown());console.log('Listening Lab worker started; queue: audio-processing');
+import { PrismaClient, LessonStatus } from '@prisma/client';
+
+interface TranscribeJobData {
+  lessonId: string;
+  storageKey: string;
+  language?: string;
+}
+interface AiTranscript {
+  language: string;
+  provider: string;
+  durationMs: number;
+  segments: Array<{ startMs: number; endMs: number; text: string }>;
+}
+
+const prisma = new PrismaClient();
+const connection = new IORedis({
+  host: process.env.REDIS_HOST ?? 'localhost',
+  port: Number(process.env.REDIS_PORT ?? 6379),
+  password: process.env.REDIS_PASSWORD || undefined,
+  maxRetriesPerRequest: null,
+});
+
+async function transcribe(job: Job<TranscribeJobData>): Promise<{ lessonId: string; segmentCount: number }> {
+  const { lessonId, storageKey, language } = job.data;
+  await prisma.lesson.update({ where: { id: lessonId }, data: { status: LessonStatus.PROCESSING, errorMessage: null } });
+
+  try {
+    const storageRoot = process.env.LOCAL_STORAGE_PATH ?? './storage';
+    const audioPath = join(storageRoot, storageKey);
+    const audio = await readFile(audioPath);
+    const form = new FormData();
+    form.append('file', new Blob([audio]), storageKey);
+    if (language) form.append('language', language);
+
+    const aiUrl = process.env.AI_SERVICE_URL ?? 'http://localhost:8001';
+    const response = await fetch(`${aiUrl}/v1/transcriptions`, {
+      method: 'POST',
+      body: form,
+      signal: AbortSignal.timeout(Number(process.env.AI_SERVICE_TIMEOUT_MS ?? 300000)),
+    });
+    if (!response.ok) {
+      const detail = await response.text();
+      throw new Error(`AI service returned ${response.status}: ${detail.slice(0, 500)}`);
+    }
+
+    const result = (await response.json()) as AiTranscript;
+    if (!Array.isArray(result.segments) || result.segments.length === 0) {
+      throw new Error('AI service returned an empty transcript');
+    }
+    const segments = result.segments.map((segment, sequence) => ({
+      sequence,
+      startMs: Math.max(0, Math.round(segment.startMs)),
+      endMs: Math.max(0, Math.round(segment.endMs)),
+      text: segment.text.trim(),
+    })).filter(segment => segment.text.length > 0 && segment.endMs >= segment.startMs);
+
+    await prisma.transcript.upsert({
+      where: { lessonId },
+      create: {
+        lessonId,
+        language: result.language,
+        provider: result.provider,
+        segments: { create: segments },
+      },
+      update: {
+        language: result.language,
+        provider: result.provider,
+        segments: { deleteMany: {}, create: segments },
+      },
+    });
+    await prisma.lesson.update({
+      where: { id: lessonId },
+      data: { status: LessonStatus.READY, durationMs: result.durationMs, errorMessage: null },
+    });
+    return { lessonId, segmentCount: segments.length };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown transcription error';
+    await prisma.lesson.update({
+      where: { id: lessonId },
+      data: { status: LessonStatus.FAILED, errorMessage: message.slice(0, 1000) },
+    });
+    throw error;
+  }
+}
+
+const worker = new Worker<TranscribeJobData>(
+  'audio-processing',
+  async job => {
+    if (job.name !== 'transcribe-audio') throw new Error(`Unsupported job type: ${job.name}`);
+    return transcribe(job);
+  },
+  { connection, concurrency: Number(process.env.WORKER_CONCURRENCY ?? 2) },
+);
+
+worker.on('completed', (job, result) => console.log(`Job ${job.id} completed`, result));
+worker.on('failed', (job, error) => console.error(`Job ${job?.id} failed`, error));
+
+async function shutdown(): Promise<void> {
+  await worker.close();
+  await connection.quit();
+  await prisma.$disconnect();
+}
+process.on('SIGINT', () => void shutdown());
+process.on('SIGTERM', () => void shutdown());
+console.log('Listening Lab audio worker started; queue: audio-processing');
