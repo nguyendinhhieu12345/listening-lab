@@ -11,6 +11,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { randomUUID } from 'node:crypto';
+import { mkdirSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { LessonsService } from './lessons.service';
 
@@ -36,7 +37,6 @@ export class LessonsController {
       storage: diskStorage({
         destination: (_request, _file, callback) => {
           const directory = process.env.LOCAL_STORAGE_PATH ?? './storage';
-          const { mkdirSync } = require('node:fs') as typeof import('node:fs');
           mkdirSync(directory, { recursive: true });
           callback(null, directory);
         },
