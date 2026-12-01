@@ -263,6 +263,52 @@ export class LessonUploadComponent {
     }
   }
 
+
+  vocabularyWords(): string[] {
+    const segments = this.lesson()?.transcript?.segments ?? [];
+    const stop = new Set(['the','and','for','you','are','was','were','with','that','this','have','has','but','not','can','will','your','from','they','then','there','what','when','where','how','why','to','of','in','on','at','is','it','be','as','or','we']);
+    const counts = new Map<string, number>();
+    for (const segment of segments) {
+      for (const match of segment.text.toLowerCase().matchAll(/[a-z']{3,}/g)) {
+        const word = match[0];
+        if (!stop.has(word)) counts.set(word, (counts.get(word) ?? 0) + 1);
+      }
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([word]) => word).slice(0, 50);
+  }
+
+  toggleVocabulary(word: string): void {
+    this.savedVocabulary.update(words => words.includes(word) ? words.filter(item => item !== word) : [...words, word]);
+  }
+
+  async startRecording(): Promise<void> {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      this.errorMessage.set('Audio recording is not supported in this browser.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      this.recordingChunks = [];
+      this.recorder = new MediaRecorder(stream);
+      this.recorder.ondataavailable = event => { if (event.data.size) this.recordingChunks.push(event.data); };
+      this.recorder.onstop = () => {
+        const blob = new Blob(this.recordingChunks, { type: this.recorder?.mimeType || 'audio/webm' });
+        if (this.recordingUrl()) URL.revokeObjectURL(this.recordingUrl());
+        this.recordingUrl.set(URL.createObjectURL(blob));
+        stream.getTracks().forEach(track => track.stop());
+      };
+      this.recorder.start();
+      this.isRecording.set(true);
+    } catch {
+      this.errorMessage.set('Microphone permission was denied or unavailable.');
+    }
+  }
+
+  stopRecording(): void {
+    if (this.recorder?.state === 'recording') this.recorder.stop();
+    this.isRecording.set(false);
+  }
+
   isProcessing(): boolean {
     const status = this.lesson()?.status;
     return status === 'UPLOADED' || status === 'PROCESSING';
