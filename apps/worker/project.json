@@ -1,1 +1,30 @@
-{"name":"worker","$schema":"../../node_modules/nx/schemas/project-schema.json","projectType":"application","sourceRoot":"apps/worker/src","targets":{"build":{"executor":"@nx/js:tsc","options":{"main":"apps/worker/src/main.ts","tsConfig":"apps/worker/tsconfig.app.json","outputPath":"dist/apps/worker"}},"serve":{"executor":"@nx/js:node","options":{"buildTarget":"worker:build","watch":true}},"typecheck":{"executor":"nx:run-commands","options":{"command":"tsc --noEmit -p apps/worker/tsconfig.app.json"}}}}
+{
+  "name": "worker",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/worker/src",
+  "targets": {
+    "build": {
+      "executor": "@nx/js:tsc",
+      "options": {
+        "main": "apps/worker/src/main.ts",
+        "tsConfig": "apps/worker/tsconfig.app.json",
+        "outputPath": "dist/apps/worker",
+        "rootDir": "."
+      }
+    },
+    "serve": {
+      "executor": "@nx/js:node",
+      "options": {
+        "buildTarget": "worker:build",
+        "watch": true
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc --noEmit -p apps/worker/tsconfig.app.json"
+      }
+    }
+  }
+}
