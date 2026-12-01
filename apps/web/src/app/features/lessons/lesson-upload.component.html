@@ -121,19 +121,24 @@
                 <section class="practice-panel">
                   <div class="practice-heading"><span class="eyebrow">LISTENING COMPREHENSION</span><span class="muted">Score: {{ comprehensionScore() }} / {{ exerciseIndex() + (comprehensionAnswered() ? 1 : 0) }}</span></div>
                   @if (transcript.segments[exerciseIndex()]; as comprehensionSegment) {
-                    <p class="exercise-hint">Listen to the sentence without looking at the transcript, then choose the sentence you heard.</p>
+                    <p class="exercise-hint">Nghe câu thoại, sau đó chọn đúng câu bạn vừa nghe. Sau khi trả lời, hệ thống sẽ giải thích đáp án.</p>
                     <button type="button" class="listen-button" (click)="playSegment(exerciseIndex())">▶ Play audio question</button>
                     <div class="comprehension-options">
                       @for (option of comprehensionOptions(); track option; let oi = $index) {
-                        <button type="button" class="comprehension-option" [class.selected]="comprehensionAnswer() === option" [disabled]="comprehensionAnswered()" (click)="checkComprehension(option)">
+                        <button type="button" class="comprehension-option" [class.selected]="comprehensionAnswer() === option" [class.option-correct]="comprehensionAnswered() && option === comprehensionSegment.text" [class.option-wrong]="comprehensionAnswered() && comprehensionAnswer() === option && option !== comprehensionSegment.text" [disabled]="comprehensionAnswered()" (click)="checkComprehension(option)">
                           <span>{{ ['A','B','C','D'][oi] }}</span>{{ option }}
                         </button>
                       }
                     </div>
-                    @if (comprehensionFeedback()) { <p class="practice-feedback" [class.correct]="comprehensionAnswer() === comprehensionSegment.text">{{ comprehensionFeedback() }}</p> }
+                    @if (comprehensionFeedback()) {
+                      <div class="answer-result" [class.correct-result]="comprehensionAnswer() === comprehensionSegment.text" [class.incorrect-result]="comprehensionAnswer() !== comprehensionSegment.text">
+                        <strong>{{ comprehensionAnswer() === comprehensionSegment.text ? '✓ Chính xác' : '✕ Chưa chính xác' }}</strong>
+                        <p>{{ comprehensionFeedback() }}</p>
+                      </div>
+                    }
                     <div class="exercise-actions">
                       <button type="button" class="small-button" (click)="previousExercise()" [disabled]="exerciseIndex() === 0">Previous</button>
-                      <button type="button" class="small-button" (click)="nextExercise()" [disabled]="!comprehensionAnswered()">Next question</button>
+                      <button type="button" class="small-button" (click)="nextExercise()" [disabled]="!comprehensionAnswered()">Next question →</button>
                     </div>
                   } @else {
                     <h3>Comprehension completed</h3>
@@ -144,26 +149,50 @@
               } @else if (practiceMode() === 'vocabulary') {
                 <section class="practice-panel">
                   <div class="practice-heading"><span class="eyebrow">VOCABULARY NOTEBOOK</span><span class="muted">{{ savedVocabulary().length }} saved</span></div>
-                  <p class="exercise-hint">Words are extracted from your transcript. Save useful words to review later. Frequency is based on this lesson, not a dictionary definition.</p>
+                  <p class="exercise-hint">Ưu tiên từ A2–B2 có trong bài nghe. Cấp độ là gợi ý từ danh sách từ vựng tích hợp, không thay thế tra cứu từ điển đầy đủ.</p>
+                  <div class="vocab-filter" role="group" aria-label="Vocabulary level filter">
+                    <button type="button" class="small-button" [class.active]="vocabularyLevelFilter() === 'A2+'" (click)="vocabularyLevelFilter.set('A2+')">A2 trở lên</button>
+                    <button type="button" class="small-button" [class.active]="vocabularyLevelFilter() === 'all'" (click)="vocabularyLevelFilter.set('all')">Tất cả từ</button>
+                  </div>
                   <div class="vocabulary-list">
-                    @for (word of vocabularyWords(); track word) {
-                      <button type="button" class="vocabulary-chip" [class.saved]="savedVocabulary().includes(word)" (click)="toggleVocabulary(word)">
-                        {{ word }} <span>{{ savedVocabulary().includes(word) ? '★ Saved' : '+ Save' }}</span>
+                    @for (entry of vocabularyEntries(); track entry.word) {
+                      <button type="button" class="vocabulary-chip" [class.saved]="savedVocabulary().includes(entry.word)" (click)="toggleVocabulary(entry.word)">
+                        <strong>{{ entry.word }}</strong><span class="level-tag">{{ entry.level }}</span><span>{{ entry.count }}×</span><span>{{ savedVocabulary().includes(entry.word) ? '★ Saved' : '+ Save' }}</span>
                       </button>
                     }
                   </div>
-                  @if (!vocabularyWords().length) { <p class="muted">No vocabulary candidates found in this transcript.</p> }
+                  @if (!vocabularyEntries().length) { <p class="muted">Chưa tìm thấy từ A2+ trong danh sách phân loại tích hợp. Chọn “Tất cả từ” để xem thêm từ trong transcript.</p> }
                 </section>
               } @else if (practiceMode() === 'shadowing') {
-                <section class="practice-panel">
-                  <div class="practice-heading"><span class="eyebrow">SHADOWING PRACTICE</span><span class="muted">Listen · Record · Compare</span></div>
-                  <p class="exercise-hint">Choose a sentence, listen to the speaker, then record yourself repeating it. Compare the two recordings by listening. This version does not automatically score pronunciation.</p>
+                <section class="practice-panel shadowing-panel">
+                  <div class="practice-heading"><span class="eyebrow">SHADOWING · ONE SENTENCE AT A TIME</span><span class="muted">Sentence {{ exerciseIndex() + 1 }} / {{ transcript.segments.length }}</span></div>
                   @if (transcript.segments[exerciseIndex()]; as shadowSegment) {
-                    <p class="exercise-text">{{ shadowSegment.text }}</p>
-                    <button type="button" class="listen-button" (click)="playSegment(exerciseIndex())">▶ Listen to original</button>
-                    @if (!isRecording()) {
-                      <button type="button" class="primary-button" (click)="startRecording()">● Start recording</button>
+                    <div class="shadow-progress"><span [style.width.%]="((exerciseIndex() + 1) / transcript.segments.length) * 100"></span></div>
+                    <p class="exercise-hint">1. Nghe mẫu · 2. Đọc lại câu này · 3. Nhận diện giọng nói và so khớp văn bản.</p>
+                    <div class="shadow-target">{{ shadowSegment.text }}</div>
+                    <button type="button" class="listen-button" (click)="playSegment(exerciseIndex())">▶ Listen to this sentence</button>
+                    @if (!isRecognizing()) {
+                      <button type="button" class="primary-button" (click)="startShadowRecognition()">🎙 Record & score this sentence</button>
                     } @else {
+                      <button type="button" class="primary-button recording-button" (click)="stopShadowRecognition()">■ Stop listening</button>
+                    }
+                    @if (shadowTranscript()) {
+                      <div class="shadow-result">
+                        <div class="shadow-score"><strong>{{ shadowScore() }}%</strong><span>Word match</span></div>
+                        <p><b>You said:</b> {{ shadowTranscript() }}</p>
+                        <p class="muted">{{ shadowFeedback() }}</p>
+                      </div>
+                    } @else if (shadowFeedback()) { <p class="practice-feedback">{{ shadowFeedback() }}</p> }
+                    <div class="exercise-actions">
+                      <button type="button" class="small-button" (click)="previousExercise()" [disabled]="exerciseIndex() === 0">Previous sentence</button>
+                      <button type="button" class="small-button" (click)="nextExercise()" [disabled]="exerciseIndex() >= transcript.segments.length - 1">Next sentence →</button>
+                    </div>
+                  } @else {
+                    <h3>Shadowing completed</h3>
+                    <button type="button" class="small-button" (click)="restartExercise()">Practice again</button>
+                  }
+                </section>
+              } @else {
                       <button type="button" class="primary-button" (click)="stopRecording()">■ Stop recording</button>
                     }
                     @if (recordingUrl()) {
