@@ -56,7 +56,7 @@ export class VocabularyPracticeComponent {
   }
 
   vocabularyExample(word: string): string {
-    return this.segments.find(item => item.text.toLowerCase().split(/\\W+/).includes(word.toLowerCase()))?.text ?? '';
+    return this.segments.find(item => item.text.toLowerCase().split(/\W+/).includes(word.toLowerCase()))?.text ?? '';
   }
 
   vocabularyEntries(): Array<{ word: string; level: string; count: number }> {
