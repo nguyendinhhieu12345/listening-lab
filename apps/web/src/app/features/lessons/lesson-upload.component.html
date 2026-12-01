@@ -111,15 +111,37 @@
                   @if (transcript.segments[exerciseIndex()]; as exerciseSegment) {
                     <button type="button" class="listen-button" (click)="playSegment(exerciseIndex())">▶ Listen to this sentence</button>
                     @if (practiceMode() === 'cloze') {
+                      <div class="cloze-instructions">
+                        <strong>How to play</strong>
+                        <p>Listen to the sentence. One word is hidden. Type the missing word, then press <kbd>Enter</kbd> or select Check answer. A correct answer moves to the next sentence automatically.</p>
+                      </div>
+                      <div class="cloze-score">
+                        <span>Correct: <strong>{{ clozeCorrectCount() }}</strong></span>
+                        <span>Checked: <strong>{{ clozeAnsweredCount() }}</strong></span>
+                      </div>
                       <p class="exercise-text">{{ clozePrompt(exerciseSegment.text) }}</p>
-                      <input class="text-input answer-input" [value]="clozeAnswer()" (input)="clozeAnswer.set($any($event.target).value)" (keydown.enter)="checkCloze(exerciseSegment.text)" placeholder="Type the missing word..." />
-                      <button type="button" class="primary-button" (click)="checkCloze(exerciseSegment.text)">Check answer</button>
+                      <label class="field-label" for="cloze-answer">Your missing word</label>
+                      <input id="cloze-answer" class="text-input answer-input" [value]="clozeAnswer()" (input)="clozeAnswer.set($any($event.target).value); clozeResult.set(''); practiceFeedback.set('')" (keydown.enter)="checkCloze(exerciseSegment.text)" [disabled]="clozeResult() === 'correct'" autocomplete="off" placeholder="Type one missing word..." />
+                      <button type="button" class="primary-button" (click)="checkCloze(exerciseSegment.text)" [disabled]="clozeResult() === 'correct'">Check answer</button>
+                      @if (clozeResult() === 'correct') {
+                        <div class="answer-result correct-result" role="status">
+                          <strong><span aria-hidden="true">✓</span> Correct answer!</strong>
+                          <p>{{ practiceFeedback() }}</p>
+                          <small>Next sentence coming up...</small>
+                        </div>
+                      } @else if (clozeResult() === 'incorrect') {
+                        <div class="answer-result incorrect-result" role="alert">
+                          <strong><span aria-hidden="true">✕</span> Not correct yet</strong>
+                          <p>{{ practiceFeedback() }}</p>
+                          <small>Listen again and try another answer.</small>
+                        </div>
+                      }
                     } @else {
                       <p class="exercise-hint">Listen carefully and type the complete sentence.</p>
                       <textarea class="text-input dictation-input" [value]="dictationAnswer()" (input)="dictationAnswer.set($any($event.target).value)" (keydown.control.enter)="checkDictation(exerciseSegment.text)" placeholder="Type what you hear..."></textarea>
                       <button type="button" class="primary-button" (click)="checkDictation(exerciseSegment.text)">Check sentence</button>
                     }
-                    @if (practiceFeedback()) {
+                    @if (practiceMode() === 'dictation' && practiceFeedback()) {
                       <p class="practice-feedback" [class.correct]="practiceCorrect()">{{ practiceFeedback() }}</p>
                     }
                     <div class="exercise-actions">
