@@ -80,3 +80,9 @@
 .transcript-word{display:inline;border:0;padding:0;background:transparent;color:inherit;font:inherit;line-height:inherit;cursor:pointer;border-radius:3px}
 .transcript-word:hover{background:#e8ebff;color:#3447c5}
 .transcript-word.word-active{background:#4657d5;color:#fff;border-radius:4px;padding:0 2px}
+
+.vocabulary-list{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+.vocabulary-chip{display:flex;align-items:center;gap:12px;border:1px solid #e1e5ef;border-radius:999px;padding:9px 13px;background:#fff;color:#29334a;font-weight:650;cursor:pointer}
+.vocabulary-chip span{font-size:10px;color:#667085;font-weight:500}
+.vocabulary-chip.saved{border-color:#b9c2ff;background:#f0f2ff;color:#3546bd}
+.practice-panel audio{display:block;width:100%;margin:12px 0}
