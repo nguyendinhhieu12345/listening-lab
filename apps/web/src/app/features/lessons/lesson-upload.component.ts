@@ -419,23 +419,6 @@ export class LessonUploadComponent {
     return Math.round((dp[a.length][b.length] / a.length) * 100);
   }
 
-  vocabularyWords(): string[] {
-    const segments = this.lesson()?.transcript?.segments ?? [];
-    const stop = new Set(['the','and','for','you','are','was','were','with','that','this','have','has','but','not','can','will','your','from','they','then','there','what','when','where','how','why','to','of','in','on','at','is','it','be','as','or','we']);
-    const counts = new Map<string, number>();
-    for (const segment of segments) {
-      for (const match of segment.text.toLowerCase().matchAll(/[a-z']{3,}/g)) {
-        const word = match[0];
-        if (!stop.has(word)) counts.set(word, (counts.get(word) ?? 0) + 1);
-      }
-    }
-    return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([word]) => word).slice(0, 50);
-  }
-
-  toggleVocabulary(word: string): void {
-    this.savedVocabulary.update(words => words.includes(word) ? words.filter(item => item !== word) : [...words, word]);
-  }
-
   async startRecording(): Promise<void> {
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       this.errorMessage.set('Audio recording is not supported in this browser.');
