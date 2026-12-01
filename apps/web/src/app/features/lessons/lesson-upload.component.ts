@@ -95,7 +95,7 @@ import { LessonDetail, LessonsApiService } from './lessons-api.service';
                       <option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option>
                     </select>
                   </label>
-                  <button type="button" class="small-button" [class.active]="repeatSentence()" (click)="repeatSentence.update(v => !v)">↻ Repeat sentence</button>
+                  <button type="button" class="small-button" [class.active]="repeatSentence()" (click)="toggleRepeatSentence()">↻ Repeat sentence</button>
                 </div>
                 <p class="shortcut-note">Shortcuts: Space play/pause · ←/→ ±5s · R replay sentence · Shift+R repeat</p>
               </div>
@@ -240,6 +240,10 @@ export class LessonUploadComponent {
 
 
   audioUrl(id: string): string { return this.api.audioUrl(id); }
+
+  toggleRepeatSentence(): void {
+    this.repeatSentence.update(value => !value);
+  }
 
   setPracticeMode(mode: 'transcript' | 'cloze' | 'dictation'): void {
     this.practiceMode.set(mode);
