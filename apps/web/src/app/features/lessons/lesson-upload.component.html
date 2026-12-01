@@ -84,6 +84,12 @@
                     </select>
                   </label>
                   <button type="button" class="small-button" [class.active]="repeatSentence()" (click)="toggleRepeatSentence()">↻ Repeat sentence</button>
+                  <div class="ab-loop-tools">
+                    <strong>A-B Loop</strong>
+                    <button type="button" class="small-button" (click)="setLoopStart()">Set A</button><span>{{ formatTime(loopStartMs()) }}</span>
+                    <button type="button" class="small-button" (click)="setLoopEnd()">Set B + play</button><span>{{ formatTime(loopEndMs()) }}</span>
+                    <button type="button" class="small-button" [class.active]="loopEnabled()" (click)="toggleAudioLoop()" [disabled]="loopEndMs() <= loopStartMs()">Loop {{ loopEnabled() ? 'ON' : 'OFF' }}</button>
+                  </div>
                 </div>
                 <p class="shortcut-note">Shortcuts: Space play/pause · ←/→ ±5s · R replay sentence · Shift+R repeat</p>
               </div>
@@ -97,7 +103,13 @@
                   @for (segment of transcript.segments; track segment.id; let i = $index) {
                     <li [class.current]="activeSegmentIndex() === i" (click)="playSegment(i)" tabindex="0" (keydown.enter)="playSegment(i)">
                       <time>{{ formatTime(segment.startMs) }}</time>
-                      <p>{{ segment.text }}</p>
+                      <p>
+                        @if (segment.words?.length) {
+                          @for (word of segment.words; track $index; let wi = $index) {
+                            <button type="button" class="transcript-word" [class.word-active]="activeSegmentIndex() === i && activeWordIndex(i) === wi" (click)="$event.stopPropagation(); playWord(word.startMs)">{{ word.text }} </button>
+                          }
+                        } @else { {{ segment.text }} }
+                      </p>
                       <button type="button" class="sentence-play" (click)="$event.stopPropagation(); playSegment(i)" aria-label="Play sentence">▶</button>
                     </li>
                   }
