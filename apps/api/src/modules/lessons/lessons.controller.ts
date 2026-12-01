@@ -83,7 +83,12 @@ export class LessonsController {
   }
 
 
-  @Get()\n  findAll() {\n    return this.lessonsService.findAll();\n  }\n\n  @Get(':id/audio')
+  @Get()
+  findAll() {
+    return this.lessonsService.findAll();
+  }
+
+  @Get(':id/audio')
   async getAudio(@Param('id') id: string): Promise<StreamableFile> {
     const audio = await this.lessonsService.getAudio(id);
     try {
