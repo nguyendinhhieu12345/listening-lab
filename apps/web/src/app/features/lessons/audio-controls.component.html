@@ -1,0 +1,18 @@
+<div class="player-panel">
+  <audio #audioPlayer controls preload="metadata" (timeupdate)="timeUpdate.emit()"></audio>
+  <div class="player-tools">
+    <label>Playback speed
+      <select class="speed-select" (change)="playbackRateChange.emit($event)">
+        <option value="0.5">0.5×</option><option value="0.75" selected>0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option>
+      </select>
+    </label>
+    <button type="button" class="small-button" [class.active]="repeatSentence" (click)="repeatToggle.emit()">↻ Repeat sentence</button>
+    <div class="ab-loop-tools">
+      <strong>A-B Loop</strong>
+      <button type="button" class="small-button" (click)="setA.emit()">Set A</button><span>{{ loopStartLabel }}</span>
+      <button type="button" class="small-button" (click)="setB.emit()">Set B + play</button><span>{{ loopEndLabel }}</span>
+      <button type="button" class="small-button" [class.active]="loopEnabled" (click)="loopToggle.emit()" [disabled]="!loopValid">Loop {{ loopEnabled ? 'ON' : 'OFF' }}</button>
+    </div>
+  </div>
+  <p class="shortcut-note">Shortcuts: Space play/pause · ←/→ ±5s · R replay sentence · Shift+R repeat</p>
+</div>
