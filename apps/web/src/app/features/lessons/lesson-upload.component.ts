@@ -30,6 +30,10 @@ export class LessonUploadComponent {
   readonly dictationAnswer = signal('');
   readonly practiceFeedback = signal('');
   readonly practiceCorrect = signal(false);
+  readonly clozeResult = signal<'correct' | 'incorrect' | ''>('');
+  readonly clozeCorrectCount = signal(0);
+  readonly clozeAnsweredCount = signal(0);
+  private clozeAdvanceTimer: ReturnType<typeof setTimeout> | null = null;
   readonly repeatSentence = signal(false);
   readonly sentencePlayback = signal(false);
 
@@ -46,6 +50,10 @@ export class LessonUploadComponent {
     this.clozeAnswer.set('');
     this.dictationAnswer.set('');
     this.practiceFeedback.set('');
+    this.clozeResult.set('');
+    this.clozeCorrectCount.set(0);
+    this.clozeAnsweredCount.set(0);
+    if (this.clozeAdvanceTimer) clearTimeout(this.clozeAdvanceTimer);
   }
 
   playSegment(index: number): void {
@@ -86,24 +94,49 @@ export class LessonUploadComponent {
     if (this.audioPlayer?.nativeElement && Number.isFinite(rate)) this.audioPlayer.nativeElement.playbackRate = rate;
   }
 
+  private clozeWordIndex(text: string): number {
+    const words = text.trim().split(/\s+/);
+    return words.length > 1 ? Math.floor(words.length / 2) : 0;
+  }
+
   clozePrompt(text: string): string {
-    const words = text.split(/\\s+/);
-    if (words.length < 2) return '_____';
-    const index = Math.floor(words.length / 2);
-    return words.map((word, i) => i === index ? '________' : word).join(' ');
+    const words = text.trim().split(/\s+/);
+    const blankIndex = this.clozeWordIndex(text);
+    return words.map((word, index) => index === blankIndex ? '________' : word).join(' ');
+  }
+
+  clozeTarget(text: string): string {
+    const words = text.trim().split(/\s+/);
+    return (words[this.clozeWordIndex(text)] ?? '').replace(/^[^\p{L}\p{N}']+|[^\p{L}\p{N}']+$/gu, '');
   }
 
   checkCloze(text: string): void {
-    const words = text.trim().split(/\\s+/);
-    const target = (words[Math.floor(words.length / 2)] ?? '').replace(/^[^\\p{L}\\p{N}']+|[^\\p{L}\\p{N}']+$/gu, '');
+    if (this.clozeResult() === 'correct') return;
     const answer = this.normalizeAnswer(this.clozeAnswer());
-    if (answer && answer === this.normalizeAnswer(target)) {
-      this.practiceCorrect.set(true);
-      this.practiceFeedback.set('Correct! Moving to the next sentence.');
-      this.nextExercise(false);
-    } else {
+    const target = this.normalizeAnswer(this.clozeTarget(text));
+    if (!answer) {
+      this.clozeResult.set('incorrect');
       this.practiceCorrect.set(false);
-      this.practiceFeedback.set('Not quite. Listen again and try once more.');
+      this.practiceFeedback.set('Bạn chưa nhập đáp án. Hãy nghe lại và điền từ còn thiếu.');
+      return;
+    }
+
+    this.clozeAnsweredCount.update(value => value + 1);
+    if (answer === target) {
+      this.clozeResult.set('correct');
+      this.practiceCorrect.set(true);
+      this.clozeCorrectCount.update(value => value + 1);
+      this.practiceFeedback.set('Chính xác! Bạn đã điền đúng từ còn thiếu.');
+      if (this.clozeAdvanceTimer) clearTimeout(this.clozeAdvanceTimer);
+      this.clozeAdvanceTimer = setTimeout(() => {
+        this.nextExercise();
+        this.clozeResult.set('');
+        this.clozeAdvanceTimer = null;
+      }, 900);
+    } else {
+      this.clozeResult.set('incorrect');
+      this.practiceCorrect.set(false);
+      this.practiceFeedback.set('Chưa chính xác. Đáp án đúng là: ' + this.clozeTarget(text));
     }
   }
 
@@ -123,6 +156,8 @@ export class LessonUploadComponent {
   }
 
   nextExercise(clearFeedback = true): void {
+    if (this.clozeAdvanceTimer) { clearTimeout(this.clozeAdvanceTimer); this.clozeAdvanceTimer = null; }
+    this.clozeResult.set('');
     const count = this.lesson()?.transcript?.segments.length ?? 0;
     if (this.exerciseIndex() < count - 1) this.exerciseIndex.update(value => value + 1);
     else this.exerciseIndex.set(count);
@@ -136,11 +171,15 @@ export class LessonUploadComponent {
     this.clozeAnswer.set('');
     this.dictationAnswer.set('');
     this.practiceFeedback.set('');
+    this.clozeResult.set('');
   }
 
   restartExercise(): void {
     this.exerciseIndex.set(0);
     this.practiceFeedback.set('');
+    this.clozeCorrectCount.set(0);
+    this.clozeAnsweredCount.set(0);
+    this.clozeResult.set('');
     this.clozeAnswer.set('');
     this.dictationAnswer.set('');
   }
