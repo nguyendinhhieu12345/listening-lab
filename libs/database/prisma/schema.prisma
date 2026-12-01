@@ -5,7 +5,12 @@ datasource db {
   provider = "postgresql"
   url = env("DATABASE_URL")
 }
-enum LessonStatus { UPLOADED PROCESSING READY FAILED }
+enum LessonStatus {
+  UPLOADED
+  PROCESSING
+  READY
+  FAILED
+}
 model Lesson {
   id String @id @default(cuid())
   title String
@@ -44,7 +49,11 @@ model TranscriptSegment {
   @@unique([transcriptId, sequence])
   @@index([startMs, endMs])
 }
-enum ExerciseType { CLOZE SHADOWING REPEAT }
+enum ExerciseType {
+  CLOZE
+  SHADOWING
+  REPEAT
+}
 model Exercise {
   id String @id @default(cuid())
   lessonId String
