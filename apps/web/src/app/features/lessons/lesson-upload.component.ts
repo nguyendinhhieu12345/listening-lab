@@ -291,7 +291,7 @@ export class LessonUploadComponent {
     if (answer && answer === this.normalizeAnswer(target)) {
       this.practiceCorrect.set(true);
       this.practiceFeedback.set('Correct! Moving to the next sentence.');
-      this.nextExercise();
+      this.nextExercise(false);
     } else {
       this.practiceCorrect.set(false);
       this.practiceFeedback.set('Not quite. Listen again and try once more.');
@@ -313,13 +313,13 @@ export class LessonUploadComponent {
     return value.toLocaleLowerCase().replace(/[^\\p{L}\\p{N}' ]/gu, ' ').replace(/\\s+/g, ' ').trim();
   }
 
-  nextExercise(): void {
+  nextExercise(clearFeedback = true): void {
     const count = this.lesson()?.transcript?.segments.length ?? 0;
     if (this.exerciseIndex() < count - 1) this.exerciseIndex.update(value => value + 1);
     else this.exerciseIndex.set(count);
     this.clozeAnswer.set('');
     this.dictationAnswer.set('');
-    this.practiceFeedback.set('');
+    if (clearFeedback) this.practiceFeedback.set('');
   }
 
   previousExercise(): void {
