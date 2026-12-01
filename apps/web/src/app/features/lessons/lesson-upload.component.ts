@@ -152,7 +152,7 @@ export class LessonUploadComponent {
   }
 
   private normalizeAnswer(value: string): string {
-    return value.toLocaleLowerCase().replace(/[^\\p{L}\\p{N}' ]/gu, ' ').replace(/\\s+/g, ' ').trim();
+    return value.toLocaleLowerCase().replace(/[^\p{L}\p{N}' ]/gu, ' ').replace(/\s+/g, ' ').trim();
   }
 
   nextExercise(clearFeedback = true): void {
