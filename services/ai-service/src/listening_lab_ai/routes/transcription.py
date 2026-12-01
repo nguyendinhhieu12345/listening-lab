@@ -42,6 +42,15 @@ def _run_transcription(audio_path: str, language: str | None) -> dict[str, Any]:
             "startMs": round(item.start * 1000),
             "endMs": round(item.end * 1000),
             "text": text,
+            "words": [
+                {
+                    "text": word.word.strip(),
+                    "startMs": round(word.start * 1000),
+                    "endMs": round(word.end * 1000),
+                }
+                for word in (item.words or [])
+                if word.word.strip()
+            ],
         })
     return {
         "language": info.language,
