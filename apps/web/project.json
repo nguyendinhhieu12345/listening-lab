@@ -14,7 +14,10 @@
         "styles": [
           "apps/web/src/styles.css"
         ],
-        "outputPath": "dist/apps/web"
+        "outputPath": "dist/apps/web",
+        "polyfills": [
+          "zone.js"
+        ]
       },
       "configurations": {
         "production": {
