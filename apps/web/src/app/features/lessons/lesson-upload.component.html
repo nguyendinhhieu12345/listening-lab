@@ -118,9 +118,9 @@
                     <button type="button" class="small-button" (click)="restartExercise()">Practice again</button>
                   }
                 </section>
-              }
-              <ll-vocabulary-practice [segments]="transcript.segments" />
-               @else if (practiceMode() === 'shadowing') {
+              } @else if (practiceMode() === 'vocabulary') {
+                <ll-vocabulary-practice [segments]="transcript.segments" />
+              } @else if (practiceMode() === 'shadowing') {
                 <section class="practice-panel shadowing-panel">
                   <div class="practice-heading"><span class="eyebrow">SHADOWING · ONE SENTENCE AT A TIME</span><span class="muted">Sentence {{ exerciseIndex() + 1 }} / {{ transcript.segments.length }}</span></div>
                   @if (transcript.segments[exerciseIndex()]; as shadowSegment) {
