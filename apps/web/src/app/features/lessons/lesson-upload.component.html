@@ -96,25 +96,6 @@
               } @else if (practiceMode() === 'shadowing') {
                 <ll-shadowing-practice [segments]="transcript.segments" [language]="language()" (playSentence)="playSegment($event)" />
               } @else {
-                      <button type="button" class="primary-button recording-button" (click)="stopShadowRecognition()">■ Stop listening</button>
-                    }
-                    @if (shadowTranscript()) {
-                      <div class="shadow-result">
-                        <div class="shadow-score"><strong>{{ shadowScore() }}%</strong><span>Word match</span></div>
-                        <p><b>You said:</b> {{ shadowTranscript() }}</p>
-                        <p class="muted">{{ shadowFeedback() }}</p>
-                      </div>
-                    } @else if (shadowFeedback()) { <p class="practice-feedback">{{ shadowFeedback() }}</p> }
-                    <div class="exercise-actions">
-                      <button type="button" class="small-button" (click)="previousExercise()" [disabled]="exerciseIndex() === 0">Previous sentence</button>
-                      <button type="button" class="small-button" (click)="nextExercise()" [disabled]="exerciseIndex() >= transcript.segments.length - 1">Next sentence →</button>
-                    </div>
-                  } @else {
-                    <h3>Shadowing completed</h3>
-                    <button type="button" class="small-button" (click)="restartExercise()">Practice again</button>
-                  }
-                </section>
-              } @else {
                 <section class="practice-panel">
                   <div class="practice-heading">
                     <span class="eyebrow">{{ practiceMode() === 'cloze' ? 'LISTEN AND COMPLETE' : 'LISTEN AND TYPE' }}</span>
