@@ -34,14 +34,14 @@ async function transcribe(job: Job<TranscribeJobData>): Promise<{ lessonId: stri
     const audioPath = join(storageRoot, storageKey);
     const audio = await readFile(audioPath);
     const form = new FormData();
-    form.append('file', new Blob([audio]), storageKey);
+    form.append('file', new Blob([audio.buffer.slice(audio.byteOffset, audio.byteOffset + audio.byteLength) as ArrayBuffer]), storageKey);
     if (language) form.append('language', language);
 
     const aiUrl = process.env.AI_SERVICE_URL ?? 'http://localhost:8001';
     const response = await fetch(`${aiUrl}/v1/transcriptions`, {
       method: 'POST',
       body: form,
-      signal: AbortSignal.timeout(Number(process.env.AI_SERVICE_TIMEOUT_MS ?? 300000)),
+      signal: AbortSignal.timeout(Number(process.env.AI_SERVICE_TIMEOUT_MS ?? 600000)),
     });
     if (!response.ok) {
       const detail = await response.text();
@@ -94,7 +94,7 @@ const worker = new Worker<TranscribeJobData>(
     if (job.name !== 'transcribe-audio') throw new Error(`Unsupported job type: ${job.name}`);
     return transcribe(job);
   },
-  { connection, concurrency: Number(process.env.WORKER_CONCURRENCY ?? 2) },
+  { connection, concurrency: Number(process.env.WORKER_CONCURRENCY ?? 1), lockDuration: 15 * 60 * 1000 },
 );
 
 worker.on('completed', (job, result) => console.log(`Job ${job.id} completed`, result));
