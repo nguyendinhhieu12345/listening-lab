@@ -19,7 +19,7 @@ Angular Web -> NestJS API -> PostgreSQL
                     +-> Redis / BullMQ -> Node Worker -> Python AI Service
 ```
 
-The API owns application workflows and persistence. Audio processing runs asynchronously in the worker and calls the Python service. The browser never accesses the database directly.
+The API owns application workflows and persistence. Audio processing runs asynchronously in the worker and calls the Python service. The browser never accesses the database directly. Uploaded audio is stored under `LOCAL_STORAGE_PATH`; lesson metadata and transcripts are stored in PostgreSQL.
 
 ## Repository layout
 ```text
@@ -64,8 +64,14 @@ The transcription endpoint is scaffold-only until secure storage integration and
 ## Environment
 See [.env.example](.env.example). Never commit real secrets or uploaded learner audio.
 
+## Lesson history and audio persistence
+- The History panel lists the latest 100 uploaded lessons.
+- Selecting a lesson reloads its stored transcript and streams the original audio from the API; it does not require another upload.
+- `LOCAL_STORAGE_PATH` defaults to `./storage`. Keep this directory persistent and backed up alongside PostgreSQL. If the API runs in Docker, mount a named volume or host directory at the same path. Do not delete this directory when redeploying, or the database records may point to missing audio.
+- The current local-storage adapter is intended for development/single-instance deployments. Multi-instance production deployments should use shared object storage (for example S3-compatible storage) before scaling API replicas.
+
 ## Project status
-Foundation scaffold. Authentication, lesson CRUD, uploads, transcription orchestration, alignment, exercises, recordings and progress tracking remain implementation milestones.
+The project includes audio upload/transcription, transcript playback, sentence practice, vocabulary flashcards, shadowing, comprehension and lesson history. Authentication, durable shared object storage, persisted learner progress and full dictionary integration remain future milestones.
 
 ## Audio upload pipeline
 The Angular home page now includes an audio upload form and automatically polls the lesson until its transcript is ready. During development, the Angular dev server proxies `/api` requests to the NestJS API.
