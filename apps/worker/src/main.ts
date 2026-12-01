@@ -4,7 +4,7 @@ import { basename, join } from 'node:path';
 import { Worker, Job } from 'bullmq';
 import IORedis from 'ioredis';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient, LessonStatus } from '../../../libs/database/generated/client';
+import { LessonStatus, PrismaClient } from '../../../libs/database/generated/client';
 
 interface TranscribeJobData {
   lessonId: string;

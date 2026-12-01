@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@listening-lab/shared": [
+        "libs/shared/src/index.ts"
+      ],
+      "@listening-lab/api-contracts": [
+        "libs/api-contracts/src/index.ts"
+      ],
+      "@listening-lab/audio": [
+        "libs/audio/src/index.ts"
+      ]
+    }
+  },
+  "extends": "..\\..\\..\\..\\apps\\worker\\tsconfig.app.json"
+}

@@ -1,8 +1,8 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { LessonStatus } from '@prisma/client';
 import { Queue } from 'bullmq';
 import { PrismaService } from '../../database/prisma.service';
+import { LessonStatus } from '../../../../../libs/database/generated/enums';
 
 export interface CreateLessonInput {
   title: string;
