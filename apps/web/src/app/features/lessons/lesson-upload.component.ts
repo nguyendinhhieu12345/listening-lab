@@ -11,11 +11,12 @@ import { VocabularyPracticeComponent } from './vocabulary-practice.component';
 import { ShadowingPracticeComponent } from './shadowing-practice.component';
 import { ComprehensionPracticeComponent } from './comprehension-practice.component';
 import { LessonUploadFormComponent } from './lesson-upload-form.component';
+import { TextPracticeComponent } from './text-practice.component';
 
 @Component({
   selector: 'll-lesson-upload',
   standalone: true,
-  imports: [CommonModule, LessonHistoryComponent, AudioControlsComponent, TranscriptListComponent, VocabularyPracticeComponent, ShadowingPracticeComponent, ComprehensionPracticeComponent, LessonUploadFormComponent],
+  imports: [CommonModule, LessonHistoryComponent, AudioControlsComponent, TranscriptListComponent, VocabularyPracticeComponent, ShadowingPracticeComponent, ComprehensionPracticeComponent, LessonUploadFormComponent, TextPracticeComponent],
   templateUrl: './lesson-upload.component.html',
   styleUrls: ['./lesson-upload.component.css'],
 })
@@ -33,24 +34,12 @@ export class LessonUploadComponent {
   readonly errorMessage = signal('');
   readonly practiceMode = signal<'transcript' | 'cloze' | 'dictation' | 'vocabulary' | 'shadowing' | 'comprehension'>('transcript');
   readonly activeSegmentIndex = signal(0);
-  readonly exerciseIndex = signal(0);
-  readonly clozeAnswer = signal('');
-  readonly dictationAnswer = signal('');
-  readonly practiceFeedback = signal('');
-  readonly practiceCorrect = signal(false);
-  readonly clozeResult = signal<'correct' | 'incorrect' | ''>('');
-  readonly clozeCorrectCount = signal(0);
-  readonly clozeAnsweredCount = signal(0);
-  private clozeAdvanceTimer: ReturnType<typeof setTimeout> | null = null;
   readonly repeatSentence = signal(false);
   readonly sentencePlayback = signal(false);
   readonly loopEnabled = signal(false);
   readonly loopStartMs = signal(0);
   readonly loopEndMs = signal(0);
   readonly currentTimeMs = signal(0);
-  readonly clozeBlankCount = signal(1);
-  readonly clozeHintVisible = signal(false);
-  readonly dictationDiff = signal<string[]>([]);
   readonly isRecording = signal(false);
   readonly recordingUrl = signal('');
   private recorder: MediaRecorder | null = null;
@@ -84,14 +73,6 @@ export class LessonUploadComponent {
 
   setPracticeMode(mode: 'transcript' | 'cloze' | 'dictation' | 'vocabulary' | 'shadowing' | 'comprehension'): void {
     this.practiceMode.set(mode);
-    this.exerciseIndex.set(0);
-    this.clozeAnswer.set('');
-    this.dictationAnswer.set('');
-    this.practiceFeedback.set('');
-    this.clozeResult.set('');
-    this.clozeCorrectCount.set(0);
-    this.clozeAnsweredCount.set(0);
-    if (this.clozeAdvanceTimer) clearTimeout(this.clozeAdvanceTimer);
   }
 
   playSegment(index: number): void {
@@ -194,96 +175,6 @@ export class LessonUploadComponent {
   setPlaybackRate(event: Event): void {
     const rate = Number((event.target as HTMLSelectElement).value);
     if (this.audioPlayer?.nativeElement && Number.isFinite(rate)) this.audioPlayer.nativeElement.playbackRate = rate;
-  }
-
-  private clozeWordIndex(text: string): number {
-    const words = text.trim().split(/\s+/);
-    return words.length > 1 ? Math.floor(words.length / 2) : 0;
-  }
-
-  clozePrompt(text: string): string {
-    const words = text.trim().split(/\s+/);
-    const blankIndex = this.clozeWordIndex(text);
-    return words.map((word, index) => index === blankIndex ? '________' : word).join(' ');
-  }
-
-  clozeTarget(text: string): string {
-    const words = text.trim().split(/\s+/);
-    return (words[this.clozeWordIndex(text)] ?? '').replace(/^[^\p{L}\p{N}']+|[^\p{L}\p{N}']+$/gu, '');
-  }
-
-  checkCloze(text: string): void {
-    if (this.clozeResult() === 'correct') return;
-    const answer = this.normalizeAnswer(this.clozeAnswer());
-    const target = this.normalizeAnswer(this.clozeTarget(text));
-    if (!answer) {
-      this.clozeResult.set('incorrect');
-      this.practiceCorrect.set(false);
-      this.practiceFeedback.set('Bạn chưa nhập đáp án. Hãy nghe lại và điền từ còn thiếu.');
-      return;
-    }
-
-    this.clozeAnsweredCount.update(value => value + 1);
-    if (answer === target) {
-      this.clozeResult.set('correct');
-      this.practiceCorrect.set(true);
-      this.clozeCorrectCount.update(value => value + 1);
-      this.practiceFeedback.set('Chính xác! Bạn đã điền đúng từ còn thiếu.');
-      if (this.clozeAdvanceTimer) clearTimeout(this.clozeAdvanceTimer);
-      this.clozeAdvanceTimer = setTimeout(() => {
-        this.nextExercise();
-        this.clozeResult.set('');
-        this.clozeAdvanceTimer = null;
-      }, 900);
-    } else {
-      this.clozeResult.set('incorrect');
-      this.practiceCorrect.set(false);
-      this.practiceFeedback.set('Chưa chính xác. Đáp án đúng là: ' + this.clozeTarget(text));
-    }
-  }
-
-  checkDictation(text: string): void {
-    if (this.normalizeAnswer(this.dictationAnswer()) === this.normalizeAnswer(text)) {
-      this.practiceCorrect.set(true);
-      this.practiceFeedback.set('Correct! Moving to the next sentence.');
-      this.nextExercise();
-    } else {
-      this.practiceCorrect.set(false);
-      this.practiceFeedback.set('There are some differences. Listen again and correct your sentence.');
-    }
-  }
-
-  private normalizeAnswer(value: string): string {
-    return value.toLocaleLowerCase().replace(/[^\p{L}\p{N}' ]/gu, ' ').replace(/\s+/g, ' ').trim();
-  }
-
-  nextExercise(clearFeedback = true): void {
-    if (this.clozeAdvanceTimer) { clearTimeout(this.clozeAdvanceTimer); this.clozeAdvanceTimer = null; }
-    this.clozeResult.set('');
-    const count = this.lesson()?.transcript?.segments.length ?? 0;
-    if (this.exerciseIndex() < count - 1) this.exerciseIndex.update(value => value + 1);
-    else this.exerciseIndex.set(count);
-    this.clozeAnswer.set('');
-    this.dictationAnswer.set('');
-    if (clearFeedback) this.practiceFeedback.set('');
-  }
-
-  previousExercise(): void {
-    this.exerciseIndex.update(value => Math.max(0, value - 1));
-    this.clozeAnswer.set('');
-    this.dictationAnswer.set('');
-    this.practiceFeedback.set('');
-    this.clozeResult.set('');
-  }
-
-  restartExercise(): void {
-    this.exerciseIndex.set(0);
-    this.practiceFeedback.set('');
-    this.clozeCorrectCount.set(0);
-    this.clozeAnsweredCount.set(0);
-    this.clozeResult.set('');
-    this.clozeAnswer.set('');
-    this.dictationAnswer.set('');
   }
 
   @HostListener('window:keydown', ['$event'])
