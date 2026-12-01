@@ -193,22 +193,6 @@
                   }
                 </section>
               } @else {
-                      <button type="button" class="primary-button" (click)="stopRecording()">■ Stop recording</button>
-                    }
-                    @if (recordingUrl()) {
-                      <label class="field-label">Your recording</label>
-                      <audio [src]="recordingUrl()" controls></audio>
-                    }
-                    <div class="exercise-actions">
-                      <button type="button" class="small-button" (click)="previousExercise()" [disabled]="exerciseIndex() === 0">Previous sentence</button>
-                      <button type="button" class="small-button" (click)="nextExercise()" [disabled]="exerciseIndex() >= transcript.segments.length - 1">Next sentence</button>
-                    </div>
-                  } @else {
-                    <h3>Shadowing completed</h3>
-                    <button type="button" class="small-button" (click)="restartExercise()">Practice again</button>
-                  }
-                </section>
-              } @else {
                 <section class="practice-panel">
                   <div class="practice-heading">
                     <span class="eyebrow">{{ practiceMode() === 'cloze' ? 'LISTEN AND COMPLETE' : 'LISTEN AND TYPE' }}</span>
