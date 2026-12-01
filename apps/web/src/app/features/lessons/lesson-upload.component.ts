@@ -8,6 +8,7 @@ import { LessonHistoryComponent } from './lesson-history.component';
 import { AudioControlsComponent } from './audio-controls.component';
 import { TranscriptListComponent } from './transcript-list.component';
 import { VocabularyPracticeComponent } from './vocabulary-practice.component';
+import { ShadowingPracticeComponent } from './shadowing-practice.component';
 
 interface SpeechRecognitionResultLike {
   transcript: string;
@@ -29,7 +30,7 @@ interface SpeechRecognitionLike {
 @Component({
   selector: 'll-lesson-upload',
   standalone: true,
-  imports: [CommonModule, LessonHistoryComponent, AudioControlsComponent, TranscriptListComponent, VocabularyPracticeComponent],
+  imports: [CommonModule, LessonHistoryComponent, AudioControlsComponent, TranscriptListComponent, VocabularyPracticeComponent, ShadowingPracticeComponent],
   templateUrl: './lesson-upload.component.html',
   styleUrls: ['./lesson-upload.component.css'],
 })
@@ -74,11 +75,6 @@ export class LessonUploadComponent {
   private recorder: MediaRecorder | null = null;
   private recordingChunks: BlobPart[] = [];
 
-  readonly shadowTranscript = signal('');
-  readonly shadowScore = signal<number | null>(null);
-  readonly shadowFeedback = signal('');
-  readonly isRecognizing = signal(false);
-  private speechRecognition: SpeechRecognitionLike | null = null;
 
 
   ngOnInit(): void { this.loadHistory(); }
@@ -291,9 +287,6 @@ export class LessonUploadComponent {
     this.comprehensionAnswered.set(false);
     this.comprehensionAnswer.set('');
     this.comprehensionFeedback.set('');
-    this.shadowTranscript.set('');
-    this.shadowScore.set(null);
-    this.shadowFeedback.set('');
     if (clearFeedback) this.practiceFeedback.set('');
   }
 
@@ -306,8 +299,6 @@ export class LessonUploadComponent {
     this.comprehensionAnswered.set(false);
     this.comprehensionAnswer.set('');
     this.comprehensionFeedback.set('');
-    this.shadowTranscript.set('');
-    this.shadowScore.set(null);
   }
 
   restartExercise(): void {
@@ -366,57 +357,6 @@ export class LessonUploadComponent {
     } else {
       this.comprehensionFeedback.set('Chưa đúng. Đáp án đúng là câu: “' + expected + '”. Lựa chọn của bạn là một câu khác trong transcript nên không khớp với âm thanh vừa nghe. Hãy phát lại và chú ý các từ khóa phân biệt.');
     }
-  }
-
-  async startShadowRecognition(): Promise<void> {
-    const speechWindow = window as unknown as {
-      SpeechRecognition?: new () => SpeechRecognitionLike;
-      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
-    };
-    const Recognition = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
-    if (!Recognition) {
-      this.shadowFeedback.set('Trình duyệt chưa hỗ trợ nhận diện giọng nói. Hãy dùng Chrome/Edge và cấp quyền microphone.');
-      return;
-    }
-    const recognition = new Recognition();
-    if (!recognition) return;
-    this.speechRecognition = recognition;
-    recognition.lang = this.language() === 'en' ? 'en-US' : this.language();
-    recognition.continuous = false;
-    recognition.interimResults = false;
-    recognition.onresult = event => {
-      const spoken = Array.from(event.results).map((result: ArrayLike<SpeechRecognitionResultLike>) => result[0]?.transcript ?? '').join(' ').trim();
-      this.shadowTranscript.set(spoken);
-      const expected = this.lesson()?.transcript?.segments[this.exerciseIndex()]?.text ?? '';
-      this.shadowScore.set(this.wordMatchPercent(expected, spoken));
-      this.shadowFeedback.set('Đây là độ khớp từ sau khi chuyển giọng nói thành văn bản, không phải điểm phát âm/accent.');
-    };
-    recognition.onerror = () => {
-      this.isRecognizing.set(false);
-      this.shadowFeedback.set('Không nhận diện được giọng nói. Kiểm tra quyền microphone và thử lại.');
-    };
-    recognition.onend = () => this.isRecognizing.set(false);
-    this.shadowTranscript.set('');
-    this.shadowScore.set(null);
-    this.shadowFeedback.set('Đang nghe bạn đọc câu này…');
-    this.isRecognizing.set(true);
-    recognition.start();
-  }
-
-  stopShadowRecognition(): void {
-    this.speechRecognition?.stop();
-    this.isRecognizing.set(false);
-  }
-
-  private wordMatchPercent(expected: string, actual: string): number {
-    const a = this.normalizeAnswer(expected).split(' ').filter(Boolean);
-    const b = this.normalizeAnswer(actual).split(' ').filter(Boolean);
-    if (!a.length) return 0;
-    const dp = Array.from({ length: a.length + 1 }, () => Array<number>(b.length + 1).fill(0));
-    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
-      dp[i][j] = a[i - 1] === b[j - 1] ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1]);
-    }
-    return Math.round((dp[a.length][b.length] / a.length) * 100);
   }
 
   async startRecording(): Promise<void> {
