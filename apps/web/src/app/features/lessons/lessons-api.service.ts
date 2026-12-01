@@ -49,6 +49,10 @@ export class LessonsApiService {
     return this.http.post<UploadLessonResponse>(`${this.baseUrl}/upload`, form);
   }
 
+  audioUrl(id: string): string {
+    return `${this.baseUrl}/${encodeURIComponent(id)}/audio`;
+  }
+
   getById(id: string): Observable<LessonDetail> {
     return this.http.get<LessonDetail>(`${this.baseUrl}/${encodeURIComponent(id)}`);
   }
