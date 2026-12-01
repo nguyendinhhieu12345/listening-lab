@@ -1,5 +1,8 @@
 import { InjectQueue } from '@nestjs/bullmq';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { join, basename } from 'node:path';
+import { createReadStream } from 'node:fs';
+import { NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { LessonStatus } from '@prisma/client';
 import { Queue } from 'bullmq';
 import { PrismaService } from '../../database/prisma.service';
@@ -52,6 +55,25 @@ export class LessonsService {
       await this.prisma.lesson.delete({ where: { id: lesson.id } });
       throw error;
     }
+  }
+
+
+  getAudio(id: string) {
+    return this.prisma.lesson.findUnique({
+      where: { id },
+      select: { storageKey: true, mimeType: true, originalName: true },
+    }).then(lesson => {
+      if (!lesson) throw new NotFoundException(`Lesson ${id} was not found`);
+      if (basename(lesson.storageKey) !== lesson.storageKey) {
+        throw new NotFoundException('Audio file was not found');
+      }
+      const path = join(process.env.LOCAL_STORAGE_PATH ?? './storage', lesson.storageKey);
+      return {
+        stream: createReadStream(path),
+        mimeType: lesson.mimeType,
+        fileName: lesson.originalName,
+      };
+    });
   }
 
   async findById(id: string) {
