@@ -236,6 +236,7 @@ export class LessonUploadComponent {
   readonly practiceFeedback = signal('');
   readonly practiceCorrect = signal(false);
   readonly repeatSentence = signal(false);
+  readonly sentencePlayback = signal(false);
 
 
   audioUrl(id: string): string { return this.api.audioUrl(id); }
@@ -254,6 +255,7 @@ export class LessonUploadComponent {
     const audio = this.audioPlayer?.nativeElement;
     if (!segment || !audio) return;
     this.activeSegmentIndex.set(index);
+    this.sentencePlayback.set(true);
     audio.currentTime = segment.startMs / 1000;
     void audio.play();
   }
@@ -263,13 +265,21 @@ export class LessonUploadComponent {
     const audio = this.audioPlayer?.nativeElement;
     if (!audio || !segments.length) return;
     const timeMs = audio.currentTime * 1000;
+    if (this.sentencePlayback()) {
+      const selected = segments[this.activeSegmentIndex()];
+      if (selected && timeMs >= selected.endMs) {
+        if (this.repeatSentence()) {
+          audio.currentTime = selected.startMs / 1000;
+          void audio.play();
+        } else {
+          audio.pause();
+          this.sentencePlayback.set(false);
+        }
+      }
+      return;
+    }
     const index = segments.findIndex(item => timeMs >= item.startMs && timeMs <= item.endMs);
     if (index >= 0) this.activeSegmentIndex.set(index);
-    const active = segments[this.activeSegmentIndex()];
-    if (this.repeatSentence() && active && timeMs >= active.endMs) {
-      audio.currentTime = active.startMs / 1000;
-      void audio.play();
-    }
   }
 
   setPlaybackRate(event: Event): void {
