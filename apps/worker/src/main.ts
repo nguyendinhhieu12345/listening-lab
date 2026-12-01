@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { Worker, Job } from 'bullmq';
 import IORedis from 'ioredis';
 import { PrismaClient, LessonStatus } from '@prisma/client';
@@ -30,6 +30,7 @@ async function transcribe(job: Job<TranscribeJobData>): Promise<{ lessonId: stri
   await prisma.lesson.update({ where: { id: lessonId }, data: { status: LessonStatus.PROCESSING, errorMessage: null } });
 
   try {
+    if (basename(storageKey) !== storageKey) throw new Error('Invalid audio storage key');
     const storageRoot = process.env.LOCAL_STORAGE_PATH ?? './storage';
     const audioPath = join(storageRoot, storageKey);
     const audio = await readFile(audioPath);
@@ -58,6 +59,7 @@ async function transcribe(job: Job<TranscribeJobData>): Promise<{ lessonId: stri
       endMs: Math.max(0, Math.round(segment.endMs)),
       text: segment.text.trim(),
     })).filter(segment => segment.text.length > 0 && segment.endMs >= segment.startMs);
+    if (segments.length === 0) throw new Error('AI service returned no valid transcript segments');
 
     await prisma.transcript.upsert({
       where: { lessonId },
