@@ -93,7 +93,7 @@ export class LessonsService {
             provider: true,
             segments: {
               orderBy: { sequence: 'asc' },
-              select: { id: true, sequence: true, startMs: true, endMs: true, text: true },
+              select: { id: true, sequence: true, startMs: true, endMs: true, text: true, words: true },
             },
           },
         },
