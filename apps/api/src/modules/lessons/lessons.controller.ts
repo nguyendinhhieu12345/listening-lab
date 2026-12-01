@@ -4,8 +4,6 @@ import {
   Get,
   Param,
   Post,
-  Get,
-  Param,
   StreamableFile,
   UploadedFile,
   UseInterceptors,
@@ -14,9 +12,8 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
+import { createReadStream, mkdirSync } from 'node:fs';
 import { extname, join } from 'node:path';
-import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { LessonsService } from './lessons.service';
 
@@ -90,11 +87,11 @@ export class LessonsController {
   async getAudio(@Param('id') id: string): Promise<StreamableFile> {
     const audio = await this.lessonsService.getAudio(id);
     try {
-      await stat((audio.stream as ReturnType<typeof createReadStream>).path as string);
+      await stat(audio.path);
     } catch {
       throw new BadRequestException('Audio file is missing from local storage');
     }
-    return new StreamableFile(audio.stream, {
+    return new StreamableFile(createReadStream(audio.path), {
       type: audio.mimeType,
       disposition: `inline; filename="${encodeURIComponent(audio.fileName)}"`,
     });
