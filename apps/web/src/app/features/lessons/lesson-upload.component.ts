@@ -40,10 +40,6 @@ export class LessonUploadComponent {
   readonly loopStartMs = signal(0);
   readonly loopEndMs = signal(0);
   readonly currentTimeMs = signal(0);
-  readonly isRecording = signal(false);
-  readonly recordingUrl = signal('');
-  private recorder: MediaRecorder | null = null;
-  private recordingChunks: BlobPart[] = [];
 
 
 
@@ -197,34 +193,6 @@ export class LessonUploadComponent {
     }
   }
 
-
-  async startRecording(): Promise<void> {
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      this.errorMessage.set('Audio recording is not supported in this browser.');
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      this.recordingChunks = [];
-      this.recorder = new MediaRecorder(stream);
-      this.recorder.ondataavailable = event => { if (event.data.size) this.recordingChunks.push(event.data); };
-      this.recorder.onstop = () => {
-        const blob = new Blob(this.recordingChunks, { type: this.recorder?.mimeType || 'audio/webm' });
-        if (this.recordingUrl()) URL.revokeObjectURL(this.recordingUrl());
-        this.recordingUrl.set(URL.createObjectURL(blob));
-        stream.getTracks().forEach(track => track.stop());
-      };
-      this.recorder.start();
-      this.isRecording.set(true);
-    } catch {
-      this.errorMessage.set('Microphone permission was denied or unavailable.');
-    }
-  }
-
-  stopRecording(): void {
-    if (this.recorder?.state === 'recording') this.recorder.stop();
-    this.isRecording.set(false);
-  }
 
   isProcessing(): boolean {
     const status = this.lesson()?.status;
