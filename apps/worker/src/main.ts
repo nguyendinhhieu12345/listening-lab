@@ -15,7 +15,7 @@ interface AiTranscript {
   language: string;
   provider: string;
   durationMs: number;
-  segments: Array<{ startMs: number; endMs: number; text: string }>;
+  segments: Array<{ startMs: number; endMs: number; text: string; words?: Array<{ text: string; startMs: number; endMs: number }> }>;
 }
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
@@ -60,6 +60,7 @@ async function transcribe(job: Job<TranscribeJobData>): Promise<{ lessonId: stri
       startMs: Math.max(0, Math.round(segment.startMs)),
       endMs: Math.max(0, Math.round(segment.endMs)),
       text: segment.text.trim(),
+      words: (segment.words ?? []).map(word => ({ text: word.text.trim(), startMs: Math.max(0, Math.round(word.startMs)), endMs: Math.max(0, Math.round(word.endMs)) })).filter(word => word.text.length > 0 && word.endMs >= word.startMs),
     })).filter(segment => segment.text.length > 0 && segment.endMs >= segment.startMs);
     if (segments.length === 0) throw new Error('AI service returned no valid transcript segments');
 
