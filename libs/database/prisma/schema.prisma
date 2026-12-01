@@ -46,6 +46,7 @@ model TranscriptSegment {
   startMs Int
   endMs Int
   text String
+  words Json @default("[]")
   transcript Transcript @relation(fields: [transcriptId], references: [id], onDelete: Cascade)
   @@unique([transcriptId, sequence])
   @@index([startMs, endMs])
