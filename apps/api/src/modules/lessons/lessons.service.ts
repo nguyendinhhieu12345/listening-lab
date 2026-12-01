@@ -28,7 +28,7 @@ export class LessonsService {
         storageKey: input.storageKey,
         mimeType: input.mimeType,
         sizeBytes: BigInt(input.sizeBytes),
-        status: LessonStatus.UPLOADED,
+        status: LessonStatus.PROCESSING,
       },
     });
 
@@ -46,10 +46,6 @@ export class LessonsService {
         },
       );
       queuedJob = job;
-      await this.prisma.lesson.update({
-        where: { id: lesson.id },
-        data: { status: LessonStatus.PROCESSING },
-      });
       return { id: lesson.id, title: lesson.title, status: LessonStatus.PROCESSING, jobId: String(job.id) };
     } catch (error) {
       await queuedJob?.remove().catch(() => undefined);
