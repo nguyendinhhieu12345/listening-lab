@@ -1,6 +1,5 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { join, basename } from 'node:path';
-import { createReadStream } from 'node:fs';
 import { NotFoundException } from '@nestjs/common';
 import { Injectable } from '@nestjs/common';
 import { LessonStatus } from '@prisma/client';
@@ -69,7 +68,7 @@ export class LessonsService {
       }
       const path = join(process.env.LOCAL_STORAGE_PATH ?? './storage', lesson.storageKey);
       return {
-        stream: createReadStream(path),
+        path,
         mimeType: lesson.mimeType,
         fileName: lesson.originalName,
       };
