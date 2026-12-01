@@ -1,1 +1,18 @@
-{"extends":"../../tsconfig.base.json","compilerOptions":{"module":"commonjs","moduleResolution":"node","target":"ES2022","outDir":"../../dist/out-tsc/api","experimentalDecorators":true,"emitDecoratorMetadata":true,"types":["node"]},"include":["src/**/*.ts"]}
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "target": "ES2022",
+    "rootDir": "../..",
+    "outDir": "../../dist/out-tsc/api",
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "src/**/*.ts"
+  ]
+}
