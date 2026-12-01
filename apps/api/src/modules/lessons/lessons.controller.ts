@@ -11,12 +11,9 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { LessonsService } from './lessons.service';
 
-const storageDirectory = process.env.LOCAL_STORAGE_PATH ?? './storage';
-mkdirSync(storageDirectory, { recursive: true });
 
 const allowedMimeTypes = new Set([
   'audio/mpeg',
@@ -37,7 +34,12 @@ export class LessonsController {
   @UseInterceptors(
     FileInterceptor('file', {
       storage: diskStorage({
-        destination: (_request, _file, callback) => callback(null, storageDirectory),
+        destination: (_request, _file, callback) => {
+          const directory = process.env.LOCAL_STORAGE_PATH ?? './storage';
+          const { mkdirSync } = require('node:fs') as typeof import('node:fs');
+          mkdirSync(directory, { recursive: true });
+          callback(null, directory);
+        },
         filename: (_request, file, callback) => {
           const extension = extname(file.originalname).toLowerCase().replace(/[^.a-z0-9]/g, '');
           callback(null, `${randomUUID()}${extension || '.audio'}`);
@@ -73,7 +75,7 @@ export class LessonsController {
       });
     } catch (error) {
       const { unlink } = await import('node:fs/promises');
-      await unlink(join(storageDirectory, file.filename)).catch(() => undefined);
+      await unlink(join(process.env.LOCAL_STORAGE_PATH ?? './storage', file.filename)).catch(() => undefined);
       throw error;
     }
   }
