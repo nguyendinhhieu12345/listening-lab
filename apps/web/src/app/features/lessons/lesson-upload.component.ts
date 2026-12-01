@@ -10,11 +10,12 @@ import { TranscriptListComponent } from './transcript-list.component';
 import { VocabularyPracticeComponent } from './vocabulary-practice.component';
 import { ShadowingPracticeComponent } from './shadowing-practice.component';
 import { ComprehensionPracticeComponent } from './comprehension-practice.component';
+import { LessonUploadFormComponent } from './lesson-upload-form.component';
 
 @Component({
   selector: 'll-lesson-upload',
   standalone: true,
-  imports: [CommonModule, LessonHistoryComponent, AudioControlsComponent, TranscriptListComponent, VocabularyPracticeComponent, ShadowingPracticeComponent, ComprehensionPracticeComponent],
+  imports: [CommonModule, LessonHistoryComponent, AudioControlsComponent, TranscriptListComponent, VocabularyPracticeComponent, ShadowingPracticeComponent, ComprehensionPracticeComponent, LessonUploadFormComponent],
   templateUrl: './lesson-upload.component.html',
   styleUrls: ['./lesson-upload.component.css'],
 })
@@ -404,10 +405,6 @@ export class LessonUploadComponent {
 
   statusLabel(status: string): string {
     return ({ UPLOADED: 'UPLOADED', PROCESSING: 'PROCESSING', READY: 'READY', FAILED: 'FAILED' } as Record<string, string>)[status] ?? status;
-  }
-
-  formatBytes(bytes: number): string {
-    return bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(0)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 
   formatTime(milliseconds: number): string {
