@@ -90,34 +90,7 @@
               @if (practiceMode() === 'transcript') {
                 <ll-transcript-list [segments]="transcript.segments" [activeIndex]="activeSegmentIndex()" [activeWordIndex]="activeWordIndex(activeSegmentIndex())" (sentenceSelected)="playSegment($event)" (wordSelected)="playWord($event)" />
               } @else if (practiceMode() === 'comprehension') {
-                <section class="practice-panel">
-                  <div class="practice-heading"><span class="eyebrow">LISTENING COMPREHENSION</span><span class="muted">Score: {{ comprehensionScore() }} / {{ exerciseIndex() + (comprehensionAnswered() ? 1 : 0) }}</span></div>
-                  @if (transcript.segments[exerciseIndex()]; as comprehensionSegment) {
-                    <p class="exercise-hint">Nghe câu thoại, sau đó chọn đúng câu bạn vừa nghe. Sau khi trả lời, hệ thống sẽ giải thích đáp án.</p>
-                    <button type="button" class="listen-button" (click)="playSegment(exerciseIndex())">▶ Play audio question</button>
-                    <div class="comprehension-options">
-                      @for (option of comprehensionOptions(); track option; let oi = $index) {
-                        <button type="button" class="comprehension-option" [class.selected]="comprehensionAnswer() === option" [class.option-correct]="comprehensionAnswered() && option === comprehensionSegment.text" [class.option-wrong]="comprehensionAnswered() && comprehensionAnswer() === option && option !== comprehensionSegment.text" [disabled]="comprehensionAnswered()" (click)="checkComprehension(option)">
-                          <span>{{ ['A','B','C','D'][oi] }}</span>{{ option }}
-                        </button>
-                      }
-                    </div>
-                    @if (comprehensionFeedback()) {
-                      <div class="answer-result" [class.correct-result]="comprehensionAnswer() === comprehensionSegment.text" [class.incorrect-result]="comprehensionAnswer() !== comprehensionSegment.text">
-                        <strong>{{ comprehensionAnswer() === comprehensionSegment.text ? '✓ Chính xác' : '✕ Chưa chính xác' }}</strong>
-                        <p>{{ comprehensionFeedback() }}</p>
-                      </div>
-                    }
-                    <div class="exercise-actions">
-                      <button type="button" class="small-button" (click)="previousExercise()" [disabled]="exerciseIndex() === 0">Previous</button>
-                      <button type="button" class="small-button" (click)="nextExercise()" [disabled]="!comprehensionAnswered()">Next question →</button>
-                    </div>
-                  } @else {
-                    <h3>Comprehension completed</h3>
-                    <p class="final-score">{{ comprehensionScore() }} correct answers</p>
-                    <button type="button" class="small-button" (click)="restartExercise()">Practice again</button>
-                  }
-                </section>
+                <ll-comprehension-practice [segments]="transcript.segments" (playSentence)="playSegment($event)" />
               } @else if (practiceMode() === 'vocabulary') {
                 <ll-vocabulary-practice [segments]="transcript.segments" />
               } @else if (practiceMode() === 'shadowing') {
