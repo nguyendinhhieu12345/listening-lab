@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, ViewChild, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { timer, switchMap, takeWhile } from 'rxjs';
@@ -87,14 +87,64 @@ import { LessonDetail, LessonsApiService } from './lessons-api.service';
                 <span>{{ transcript.language || 'Language detected' }}</span>
                 <span>{{ currentLesson.durationMs ? formatDuration(currentLesson.durationMs) : '' }}</span>
               </div>
-              <ol class="transcript-list">
-                @for (segment of transcript.segments; track segment.id) {
-                  <li>
-                    <time>{{ formatTime(segment.startMs) }}</time>
-                    <p>{{ segment.text }}</p>
-                  </li>
-                }
-              </ol>
+              <div class="player-panel">
+                <audio #audioPlayer [src]="audioUrl(currentLesson.id)" controls preload="metadata" (timeupdate)="onAudioTimeUpdate()"></audio>
+                <div class="player-tools">
+                  <label>Playback speed
+                    <select class="speed-select" (change)="setPlaybackRate($event)">
+                      <option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option>
+                    </select>
+                  </label>
+                  <button type="button" class="small-button" [class.active]="repeatSentence()" (click)="repeatSentence.update(v => !v)">↻ Repeat sentence</button>
+                </div>
+                <p class="shortcut-note">Shortcuts: Space play/pause · ←/→ ±5s · R replay sentence · Shift+R repeat</p>
+              </div>
+              <nav class="mode-tabs" aria-label="Practice mode">
+                <button type="button" [class.active]="practiceMode() === 'transcript'" (click)="setPracticeMode('transcript')">Transcript</button>
+                <button type="button" [class.active]="practiceMode() === 'cloze'" (click)="setPracticeMode('cloze')">Cloze</button>
+                <button type="button" [class.active]="practiceMode() === 'dictation'" (click)="setPracticeMode('dictation')">Dictation</button>
+              </nav>
+              @if (practiceMode() === 'transcript') {
+                <ol class="transcript-list">
+                  @for (segment of transcript.segments; track segment.id; let i = $index) {
+                    <li [class.current]="activeSegmentIndex() === i" (click)="playSegment(i)" tabindex="0" (keydown.enter)="playSegment(i)">
+                      <time>{{ formatTime(segment.startMs) }}</time>
+                      <p>{{ segment.text }}</p>
+                      <button type="button" class="sentence-play" (click)="$event.stopPropagation(); playSegment(i)" aria-label="Play sentence">▶</button>
+                    </li>
+                  }
+                </ol>
+              } @else {
+                <section class="practice-panel">
+                  <div class="practice-heading">
+                    <span class="eyebrow">{{ practiceMode() === 'cloze' ? 'LISTEN AND COMPLETE' : 'LISTEN AND TYPE' }}</span>
+                    <span class="muted">Sentence {{ exerciseIndex() + 1 }} / {{ transcript.segments.length }}</span>
+                  </div>
+                  @if (transcript.segments[exerciseIndex()]; as exerciseSegment) {
+                    <button type="button" class="listen-button" (click)="playSegment(exerciseIndex())">▶ Listen to this sentence</button>
+                    @if (practiceMode() === 'cloze') {
+                      <p class="exercise-text">{{ clozePrompt(exerciseSegment.text) }}</p>
+                      <input class="text-input answer-input" [value]="clozeAnswer()" (input)="clozeAnswer.set($any($event.target).value)" (keydown.enter)="checkCloze(exerciseSegment.text)" placeholder="Type the missing word..." />
+                      <button type="button" class="primary-button" (click)="checkCloze(exerciseSegment.text)">Check answer</button>
+                    } @else {
+                      <p class="exercise-hint">Listen carefully and type the complete sentence.</p>
+                      <textarea class="text-input dictation-input" [value]="dictationAnswer()" (input)="dictationAnswer.set($any($event.target).value)" (keydown.control.enter)="checkDictation(exerciseSegment.text)" placeholder="Type what you hear..."></textarea>
+                      <button type="button" class="primary-button" (click)="checkDictation(exerciseSegment.text)">Check sentence</button>
+                    }
+                    @if (practiceFeedback()) {
+                      <p class="practice-feedback" [class.correct]="practiceCorrect()">{{ practiceFeedback() }}</p>
+                    }
+                    <div class="exercise-actions">
+                      <button type="button" class="small-button" (click)="previousExercise()" [disabled]="exerciseIndex() === 0">Previous</button>
+                      <button type="button" class="small-button" (click)="nextExercise()" [disabled]="exerciseIndex() >= transcript.segments.length - 1">Skip / Next</button>
+                    </div>
+                  } @else {
+                    <h3>Lesson completed!</h3>
+                    <p class="muted">You have reached the end of this practice.</p>
+                    <button type="button" class="small-button" (click)="restartExercise()">Practice again</button>
+                  }
+                </section>
+              }
             }
           </section>
         }
@@ -136,15 +186,39 @@ import { LessonDetail, LessonsApiService } from './lessons-api.service';
     @keyframes progress{from{transform:translateX(-10%)}to{transform:translateX(160%)}}
     .transcript-meta{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0;color:#7b8498;font-size:11px}
     .transcript-meta span{padding:6px 9px;border-radius:99px;background:#f4f5fa}
+    audio{width:100%;height:40px}
+    .player-panel{margin:14px 0;padding:14px;border:1px solid #e8ebf3;border-radius:14px;background:#fafbff}
+    .player-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:#667085}
+    .speed-select{margin-left:7px;border:1px solid #dfe3ed;border-radius:8px;padding:5px;background:#fff}
+    .small-button,.sentence-play{border:1px solid #dfe3ed;border-radius:8px;padding:7px 10px;background:#fff;color:#344054;cursor:pointer;font-size:12px}
+    .small-button.active{background:#eef0ff;border-color:#6875db;color:#4657d5}
+    .small-button:disabled{opacity:.4;cursor:not-allowed}
+    .shortcut-note{font-size:10px;color:#98a0b0;margin:10px 0 0}
+    .mode-tabs{display:flex;gap:6px;margin:18px 0 10px;border-bottom:1px solid #edf0f5}
+    .mode-tabs button{border:0;background:transparent;padding:10px 13px;color:#7b8498;font-weight:700;cursor:pointer;border-bottom:2px solid transparent}
+    .mode-tabs button.active{color:#4657d5;border-color:#4657d5}
     .transcript-list{list-style:none;padding:0;margin:0;max-height:480px;overflow:auto}
-    .transcript-list li{display:grid;grid-template-columns:48px 1fr;gap:12px;padding:12px 0;border-top:1px solid #edf0f5}
+    .transcript-list li{display:grid;grid-template-columns:48px 1fr 28px;gap:12px;padding:12px 8px;border-top:1px solid #edf0f5;cursor:pointer;border-radius:8px;align-items:start}
+    .transcript-list li.current{background:#eef0ff}
+    .sentence-play{padding:4px 6px;color:#4657d5}
     .transcript-list time{font-size:11px;color:#6672c9;font-variant-numeric:tabular-nums;padding-top:3px}
     .transcript-list p{margin:0;font-size:14px;line-height:1.55}
+    .practice-panel{padding:16px;border:1px solid #e8ebf3;border-radius:14px;background:#fafbff}
+    .practice-heading{display:flex;justify-content:space-between;gap:10px;align-items:center}
+    .listen-button{margin:16px 0 8px;border:0;border-radius:9px;padding:10px 14px;background:#eef0ff;color:#4657d5;font-weight:700;cursor:pointer}
+    .exercise-text{font-size:18px;line-height:1.7;font-weight:650;letter-spacing:.01em}
+    .exercise-hint{font-size:13px;color:#667085}
+    .answer-input,.dictation-input{margin:8px 0}
+    .dictation-input{min-height:100px;resize:vertical}
+    .practice-feedback{font-size:13px;color:#b42318;font-weight:650}
+    .practice-feedback.correct{color:#187443}
+    .exercise-actions{display:flex;justify-content:space-between;margin-top:14px}
     footer{text-align:center;color:#98a0b0;font-size:11px;margin-top:55px}
     @media(max-width:760px){.page{padding:20px 16px}.intro{margin:54px auto 30px}.workspace{grid-template-columns:1fr}.top-note{display:none}}
   `],
 })
 export class LessonUploadComponent {
+  @ViewChild('audioPlayer') private audioPlayer?: ElementRef<HTMLAudioElement>;
   private readonly api = inject(LessonsApiService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -154,6 +228,133 @@ export class LessonUploadComponent {
   readonly lesson = signal<LessonDetail | null>(null);
   readonly isUploading = signal(false);
   readonly errorMessage = signal('');
+  readonly practiceMode = signal<'transcript' | 'cloze' | 'dictation'>('transcript');
+  readonly activeSegmentIndex = signal(0);
+  readonly exerciseIndex = signal(0);
+  readonly clozeAnswer = signal('');
+  readonly dictationAnswer = signal('');
+  readonly practiceFeedback = signal('');
+  readonly practiceCorrect = signal(false);
+  readonly repeatSentence = signal(false);
+
+
+  audioUrl(id: string): string { return this.api.audioUrl(id); }
+
+  setPracticeMode(mode: 'transcript' | 'cloze' | 'dictation'): void {
+    this.practiceMode.set(mode);
+    this.exerciseIndex.set(0);
+    this.clozeAnswer.set('');
+    this.dictationAnswer.set('');
+    this.practiceFeedback.set('');
+  }
+
+  playSegment(index: number): void {
+    const segments = this.lesson()?.transcript?.segments ?? [];
+    const segment = segments[index];
+    const audio = this.audioPlayer?.nativeElement;
+    if (!segment || !audio) return;
+    this.activeSegmentIndex.set(index);
+    audio.currentTime = segment.startMs / 1000;
+    void audio.play();
+  }
+
+  onAudioTimeUpdate(): void {
+    const segments = this.lesson()?.transcript?.segments ?? [];
+    const audio = this.audioPlayer?.nativeElement;
+    if (!audio || !segments.length) return;
+    const timeMs = audio.currentTime * 1000;
+    const index = segments.findIndex(item => timeMs >= item.startMs && timeMs <= item.endMs);
+    if (index >= 0) this.activeSegmentIndex.set(index);
+    const active = segments[this.activeSegmentIndex()];
+    if (this.repeatSentence() && active && timeMs >= active.endMs) {
+      audio.currentTime = active.startMs / 1000;
+      void audio.play();
+    }
+  }
+
+  setPlaybackRate(event: Event): void {
+    const rate = Number((event.target as HTMLSelectElement).value);
+    if (this.audioPlayer?.nativeElement && Number.isFinite(rate)) this.audioPlayer.nativeElement.playbackRate = rate;
+  }
+
+  clozePrompt(text: string): string {
+    const words = text.split(/\\s+/);
+    if (words.length < 2) return '_____';
+    const index = Math.floor(words.length / 2);
+    return words.map((word, i) => i === index ? '________' : word).join(' ');
+  }
+
+  checkCloze(text: string): void {
+    const words = text.trim().split(/\\s+/);
+    const target = (words[Math.floor(words.length / 2)] ?? '').replace(/^[^\\p{L}\\p{N}']+|[^\\p{L}\\p{N}']+$/gu, '');
+    const answer = this.normalizeAnswer(this.clozeAnswer());
+    if (answer && answer === this.normalizeAnswer(target)) {
+      this.practiceCorrect.set(true);
+      this.practiceFeedback.set('Correct! Moving to the next sentence.');
+      this.nextExercise();
+    } else {
+      this.practiceCorrect.set(false);
+      this.practiceFeedback.set('Not quite. Listen again and try once more.');
+    }
+  }
+
+  checkDictation(text: string): void {
+    if (this.normalizeAnswer(this.dictationAnswer()) === this.normalizeAnswer(text)) {
+      this.practiceCorrect.set(true);
+      this.practiceFeedback.set('Correct! Moving to the next sentence.');
+      this.nextExercise();
+    } else {
+      this.practiceCorrect.set(false);
+      this.practiceFeedback.set('There are some differences. Listen again and correct your sentence.');
+    }
+  }
+
+  private normalizeAnswer(value: string): string {
+    return value.toLocaleLowerCase().replace(/[^\\p{L}\\p{N}' ]/gu, ' ').replace(/\\s+/g, ' ').trim();
+  }
+
+  nextExercise(): void {
+    const count = this.lesson()?.transcript?.segments.length ?? 0;
+    if (this.exerciseIndex() < count - 1) this.exerciseIndex.update(value => value + 1);
+    else this.exerciseIndex.set(count);
+    this.clozeAnswer.set('');
+    this.dictationAnswer.set('');
+    this.practiceFeedback.set('');
+  }
+
+  previousExercise(): void {
+    this.exerciseIndex.update(value => Math.max(0, value - 1));
+    this.clozeAnswer.set('');
+    this.dictationAnswer.set('');
+    this.practiceFeedback.set('');
+  }
+
+  restartExercise(): void {
+    this.exerciseIndex.set(0);
+    this.practiceFeedback.set('');
+    this.clozeAnswer.set('');
+    this.dictationAnswer.set('');
+  }
+
+  @HostListener('window:keydown', ['$event'])
+  onGlobalKeydown(event: KeyboardEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+    const audio = this.audioPlayer?.nativeElement;
+    if (!audio || !this.lesson()?.transcript) return;
+    if (event.code === 'Space') {
+      event.preventDefault();
+      if (audio.paused) void audio.play(); else audio.pause();
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault(); audio.currentTime = Math.max(0, audio.currentTime - 5);
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault(); audio.currentTime = Math.min(audio.duration || Infinity, audio.currentTime + 5);
+    } else if (event.key.toLowerCase() === 'r' && event.shiftKey) {
+      event.preventDefault(); this.repeatSentence.update(value => !value);
+    } else if (event.key.toLowerCase() === 'r') {
+      event.preventDefault(); this.playSegment(this.activeSegmentIndex());
+    }
+  }
 
   isProcessing(): boolean {
     const status = this.lesson()?.status;
