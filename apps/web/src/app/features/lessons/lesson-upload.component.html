@@ -77,21 +77,7 @@
               </div>
               <div class="player-panel">
                 <audio #audioPlayer [src]="audioUrl(currentLesson.id)" controls preload="metadata" (timeupdate)="onAudioTimeUpdate()"></audio>
-                <div class="player-tools">
-                  <label>Playback speed
-                    <select class="speed-select" (change)="setPlaybackRate($event)">
-                      <option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option>
-                    </select>
-                  </label>
-                  <button type="button" class="small-button" [class.active]="repeatSentence()" (click)="toggleRepeatSentence()">↻ Repeat sentence</button>
-                  <div class="ab-loop-tools">
-                    <strong>A-B Loop</strong>
-                    <button type="button" class="small-button" (click)="setLoopStart()">Set A</button><span>{{ formatTime(loopStartMs()) }}</span>
-                    <button type="button" class="small-button" (click)="setLoopEnd()">Set B + play</button><span>{{ formatTime(loopEndMs()) }}</span>
-                    <button type="button" class="small-button" [class.active]="loopEnabled()" (click)="toggleAudioLoop()" [disabled]="loopEndMs() <= loopStartMs()">Loop {{ loopEnabled() ? 'ON' : 'OFF' }}</button>
-                  </div>
-                </div>
-                <p class="shortcut-note">Shortcuts: Space play/pause · ←/→ ±5s · R replay sentence · Shift+R repeat</p>
+                <ll-audio-controls [repeatSentence]="repeatSentence()" [loopEnabled]="loopEnabled()" [loopStartLabel]="formatTime(loopStartMs())" [loopEndLabel]="formatTime(loopEndMs())" [loopValid]="loopEndMs() > loopStartMs()" (playbackRateChange)="setPlaybackRate($event)" (repeatToggle)="toggleRepeatSentence()" (setA)="setLoopStart()" (setB)="setLoopEnd()" (loopToggle)="toggleAudioLoop()" />
               </div>
               <nav class="mode-tabs" aria-label="Practice mode">
                 <button type="button" [class.active]="practiceMode() === 'transcript'" (click)="setPracticeMode('transcript')">Transcript</button>
@@ -102,21 +88,7 @@
                 <button type="button" [class.active]="practiceMode() === 'comprehension'" (click)="setPracticeMode('comprehension')">Comprehension</button>
               </nav>
               @if (practiceMode() === 'transcript') {
-                <ol class="transcript-list">
-                  @for (segment of transcript.segments; track segment.id; let i = $index) {
-                    <li [class.current]="activeSegmentIndex() === i" (click)="playSegment(i)" tabindex="0" (keydown.enter)="playSegment(i)">
-                      <time>{{ formatTime(segment.startMs) }}</time>
-                      <p>
-                        @if (segment.words?.length) {
-                          @for (word of segment.words; track $index; let wi = $index) {
-                            <button type="button" class="transcript-word" [class.word-active]="activeSegmentIndex() === i && activeWordIndex(i) === wi" (click)="$event.stopPropagation(); playWord(word.startMs)">{{ word.text }} </button>
-                          }
-                        } @else { {{ segment.text }} }
-                      </p>
-                      <button type="button" class="sentence-play" (click)="$event.stopPropagation(); playSegment(i)" aria-label="Play sentence">▶</button>
-                    </li>
-                  }
-                </ol>
+                <ll-transcript-list [segments]="transcript.segments" [activeIndex]="activeSegmentIndex()" [activeWordIndex]="activeWordIndex(activeSegmentIndex())" (sentenceSelected)="playSegment($event)" (wordSelected)="playWord($event)" />
               } @else if (practiceMode() === 'comprehension') {
                 <section class="practice-panel">
                   <div class="practice-heading"><span class="eyebrow">LISTENING COMPREHENSION</span><span class="muted">Score: {{ comprehensionScore() }} / {{ exerciseIndex() + (comprehensionAnswered() ? 1 : 0) }}</span></div>
