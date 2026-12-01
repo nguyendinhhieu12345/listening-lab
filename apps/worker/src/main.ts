@@ -3,7 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { Worker, Job } from 'bullmq';
 import IORedis from 'ioredis';
-import { PrismaClient, LessonStatus } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient, LessonStatus } from '../../../libs/database/generated/client';
 
 interface TranscribeJobData {
   lessonId: string;
@@ -17,7 +18,8 @@ interface AiTranscript {
   segments: Array<{ startMs: number; endMs: number; text: string }>;
 }
 
-const prisma = new PrismaClient();
+const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
+const prisma = new PrismaClient({ adapter });
 const connection = new IORedis({
   host: process.env.REDIS_HOST ?? 'localhost',
   port: Number(process.env.REDIS_PORT ?? 6379),
