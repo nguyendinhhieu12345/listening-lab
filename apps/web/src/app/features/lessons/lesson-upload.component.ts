@@ -9,11 +9,12 @@ import { AudioControlsComponent } from './audio-controls.component';
 import { TranscriptListComponent } from './transcript-list.component';
 import { VocabularyPracticeComponent } from './vocabulary-practice.component';
 import { ShadowingPracticeComponent } from './shadowing-practice.component';
+import { ComprehensionPracticeComponent } from './comprehension-practice.component';
 
 @Component({
   selector: 'll-lesson-upload',
   standalone: true,
-  imports: [CommonModule, LessonHistoryComponent, AudioControlsComponent, TranscriptListComponent, VocabularyPracticeComponent, ShadowingPracticeComponent],
+  imports: [CommonModule, LessonHistoryComponent, AudioControlsComponent, TranscriptListComponent, VocabularyPracticeComponent, ShadowingPracticeComponent, ComprehensionPracticeComponent],
   templateUrl: './lesson-upload.component.html',
   styleUrls: ['./lesson-upload.component.css'],
 })
@@ -51,10 +52,6 @@ export class LessonUploadComponent {
   readonly dictationDiff = signal<string[]>([]);
   readonly isRecording = signal(false);
   readonly recordingUrl = signal('');
-  readonly comprehensionAnswer = signal('');
-  readonly comprehensionFeedback = signal('');
-  readonly comprehensionScore = signal(0);
-  readonly comprehensionAnswered = signal(false);
   private recorder: MediaRecorder | null = null;
   private recordingChunks: BlobPart[] = [];
 
@@ -267,9 +264,6 @@ export class LessonUploadComponent {
     else this.exerciseIndex.set(count);
     this.clozeAnswer.set('');
     this.dictationAnswer.set('');
-    this.comprehensionAnswered.set(false);
-    this.comprehensionAnswer.set('');
-    this.comprehensionFeedback.set('');
     if (clearFeedback) this.practiceFeedback.set('');
   }
 
@@ -279,9 +273,6 @@ export class LessonUploadComponent {
     this.dictationAnswer.set('');
     this.practiceFeedback.set('');
     this.clozeResult.set('');
-    this.comprehensionAnswered.set(false);
-    this.comprehensionAnswer.set('');
-    this.comprehensionFeedback.set('');
   }
 
   restartExercise(): void {
@@ -292,9 +283,6 @@ export class LessonUploadComponent {
     this.clozeResult.set('');
     this.clozeAnswer.set('');
     this.dictationAnswer.set('');
-    this.comprehensionAnswered.set(false);
-    this.comprehensionAnswer.set('');
-    this.comprehensionFeedback.set('');
   }
 
   @HostListener('window:keydown', ['$event'])
@@ -317,28 +305,6 @@ export class LessonUploadComponent {
     }
   }
 
-
-  comprehensionOptions(): string[] {
-    const segments = this.lesson()?.transcript?.segments ?? [];
-    const current = segments[this.exerciseIndex()];
-    if (!current) return [];
-    const distractors = segments.filter((item, index) => index !== this.exerciseIndex() && item.text !== current.text);
-    const selected = distractors.slice(0, 3).map(item => item.text);
-    return [current.text, ...selected].sort((a, b) => a.localeCompare(b));
-  }
-
-  checkComprehension(answer: string): void {
-    if (this.comprehensionAnswered()) return;
-    const expected = this.lesson()?.transcript?.segments[this.exerciseIndex()]?.text ?? '';
-    this.comprehensionAnswered.set(true);
-    this.comprehensionAnswer.set(answer);
-    if (this.normalizeAnswer(answer) === this.normalizeAnswer(expected)) {
-      this.comprehensionScore.update(value => value + 1);
-      this.comprehensionFeedback.set('Đúng. Lựa chọn này khớp với nội dung được phát. Các lựa chọn còn lại là những câu khác trong cùng bài nghe, không khớp với câu ở thời điểm này.');
-    } else {
-      this.comprehensionFeedback.set('Chưa đúng. Đáp án đúng là câu: “' + expected + '”. Lựa chọn của bạn là một câu khác trong transcript nên không khớp với âm thanh vừa nghe. Hãy phát lại và chú ý các từ khóa phân biệt.');
-    }
-  }
 
   async startRecording(): Promise<void> {
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
