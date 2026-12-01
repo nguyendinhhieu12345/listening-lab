@@ -15,6 +15,7 @@
 
       <section class="workspace">
         <ll-lesson-upload-form [selectedFile]="selectedFile()" [title]="title()" [language]="language()" [isUploading]="isUploading()" [isProcessing]="isProcessing()" [errorMessage]="errorMessage()" (fileChange)="onFileSelected($event)" (titleInput)="onTitleInput($event)" (languageChange)="onLanguageChange($event)" (uploadRequested)="upload()" />
+        <ll-lesson-history [lessons]="history()" [selectedId]="lesson()?.id ?? null" (lessonSelected)="openHistoryLesson($event)" />
 
         @if (lesson(); as currentLesson) {
           <section class="result-card">
