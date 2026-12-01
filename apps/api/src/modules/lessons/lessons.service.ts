@@ -74,7 +74,16 @@ export class LessonsService {
     });
   }
 
-  async findAll() {\n    const lessons = await this.prisma.lesson.findMany({\n      orderBy: { createdAt: 'desc' },\n      take: 100,\n      select: { id: true, title: true, originalName: true, status: true, durationMs: true, createdAt: true },\n    });\n    return lessons;\n  }\n\n  async findById(id: string) {
+  async findAll() {
+    const lessons = await this.prisma.lesson.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+      select: { id: true, title: true, originalName: true, status: true, durationMs: true, createdAt: true },
+    });
+    return lessons;
+  }
+
+  async findById(id: string) {
     const lesson = await this.prisma.lesson.findUnique({
       where: { id },
       select: {
