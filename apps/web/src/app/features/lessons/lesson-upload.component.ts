@@ -56,7 +56,7 @@ export class LessonUploadComponent {
     this.errorMessage.set('');
     this.selectedFile.set(null);
     this.api.getById(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: lesson => { this.lesson.set(lesson); this.title.set(lesson.title); this.language.set(lesson.transcript?.language || 'en'); },
+      next: lesson => { this.lesson.set(lesson); this.title.set(lesson.title); this.language.set(lesson.transcript?.language || 'en'); if (lesson.status === 'UPLOADED' || lesson.status === 'PROCESSING') this.pollLesson(id); },
       error: error => this.errorMessage.set(this.getErrorMessage(error)),
     });
   }
