@@ -72,3 +72,5 @@
 .answer-result small{display:block;margin-top:5px;opacity:.8}
 .correct-result{border:1px solid #b8e4c8;background:#effaf2;color:#187443}
 .incorrect-result{border:1px solid #f2c6c3;background:#fff5f4;color:#b42318}
+
+.final-result{margin:14px 0;padding:16px;border:1px solid #dfe5ff;border-radius:12px;background:#f5f7ff}.final-score{margin:0 0 6px;color:#273a88;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
