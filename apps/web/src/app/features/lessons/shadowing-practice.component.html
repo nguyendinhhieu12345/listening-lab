@@ -1,20 +1,33 @@
-<ll-shadowing-practice [segments]="transcript.segments" [language]="language()" (playSentence)="playSegment($event)" />
-              } @else {
-                      <button type="button" class="primary-button recording-button" (click)="stopShadowRecognition()">■ Stop listening</button>
-                    }
-                    @if (shadowTranscript()) {
-                      <div class="shadow-result">
-                        <div class="shadow-score"><strong>{{ shadowScore() }}%</strong><span>Word match</span></div>
-                        <p><b>You said:</b> {{ shadowTranscript() }}</p>
-                        <p class="muted">{{ shadowFeedback() }}</p>
-                      </div>
-                    } @else if (shadowFeedback()) { <p class="practice-feedback">{{ shadowFeedback() }}</p> }
-                    <div class="exercise-actions">
-                      <button type="button" class="small-button" (click)="previousExercise()" [disabled]="exerciseIndex() === 0">Previous sentence</button>
-                      <button type="button" class="small-button" (click)="nextExercise()" [disabled]="exerciseIndex() >= transcript.segments.length - 1">Next sentence →</button>
-                    </div>
-                  } @else {
-                    <h3>Shadowing completed</h3>
-                    <button type="button" class="small-button" (click)="restartExercise()">Practice again</button>
-                  }
-                </section>
+<section class="practice-panel shadowing-panel">
+  <div class="practice-heading">
+    <span class="eyebrow">SHADOWING · ONE SENTENCE AT A TIME</span>
+    <span class="muted">Sentence {{ exerciseIndex() + 1 }} / {{ segments.length }}</span>
+  </div>
+  @if (segments[exerciseIndex()]; as shadowSegment) {
+    <div class="shadow-progress"><span [style.width.%]="((exerciseIndex() + 1) / segments.length) * 100"></span></div>
+    <p class="exercise-hint">1. Nghe mẫu · 2. Đọc lại câu này · 3. Nhận diện giọng nói và so khớp văn bản.</p>
+    <div class="shadow-target">{{ shadowSegment.text }}</div>
+    <button type="button" class="listen-button" (click)="playSentence.emit(exerciseIndex())">▶ Listen to this sentence</button>
+    @if (!isRecognizing()) {
+      <button type="button" class="primary-button" (click)="startShadowRecognition()">🎙 Record & score this sentence</button>
+    } @else {
+      <button type="button" class="primary-button recording-button" (click)="stopShadowRecognition()">■ Stop listening</button>
+    }
+    @if (shadowTranscript()) {
+      <div class="shadow-result">
+        <div class="shadow-score"><strong>{{ shadowScore() }}%</strong><span>Word match</span></div>
+        <p><b>You said:</b> {{ shadowTranscript() }}</p>
+        <p class="muted">{{ shadowFeedback() }}</p>
+      </div>
+    } @else if (shadowFeedback()) {
+      <p class="practice-feedback">{{ shadowFeedback() }}</p>
+    }
+    <div class="exercise-actions">
+      <button type="button" class="small-button" (click)="previousSentence()" [disabled]="exerciseIndex() === 0">Previous sentence</button>
+      <button type="button" class="small-button" (click)="nextSentence()" [disabled]="exerciseIndex() >= segments.length - 1">Next sentence →</button>
+    </div>
+  } @else {
+    <h3>Shadowing completed</h3>
+    <button type="button" class="small-button" (click)="restartPractice()">Practice again</button>
+  }
+</section>
