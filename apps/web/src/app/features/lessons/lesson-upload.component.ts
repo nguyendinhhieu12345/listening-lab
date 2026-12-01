@@ -36,6 +36,10 @@ export class LessonUploadComponent {
   private clozeAdvanceTimer: ReturnType<typeof setTimeout> | null = null;
   readonly repeatSentence = signal(false);
   readonly sentencePlayback = signal(false);
+  readonly loopEnabled = signal(false);
+  readonly loopStartMs = signal(0);
+  readonly loopEndMs = signal(0);
+  readonly currentTimeMs = signal(0);
 
 
   audioUrl(id: string): string { return this.api.audioUrl(id); }
@@ -72,6 +76,12 @@ export class LessonUploadComponent {
     const audio = this.audioPlayer?.nativeElement;
     if (!audio || !segments.length) return;
     const timeMs = audio.currentTime * 1000;
+    this.currentTimeMs.set(timeMs);
+    if (this.loopEnabled() && this.loopEndMs() > this.loopStartMs() && timeMs >= this.loopEndMs()) {
+      audio.currentTime = this.loopStartMs() / 1000;
+      void audio.play();
+      return;
+    }
     if (this.sentencePlayback()) {
       const selected = segments[this.activeSegmentIndex()];
       if (selected && timeMs >= selected.endMs) {
@@ -87,6 +97,47 @@ export class LessonUploadComponent {
     }
     const index = segments.findIndex(item => timeMs >= item.startMs && timeMs <= item.endMs);
     if (index >= 0) this.activeSegmentIndex.set(index);
+  }
+
+  setLoopStart(): void {
+    const audio = this.audioPlayer?.nativeElement;
+    if (!audio) return;
+    this.loopStartMs.set(Math.round(audio.currentTime * 1000));
+    if (this.loopEndMs() <= this.loopStartMs()) this.loopEndMs.set(Math.min(Math.round(audio.duration * 1000) || this.loopStartMs() + 5000, this.loopStartMs() + 5000));
+  }
+
+  setLoopEnd(): void {
+    const audio = this.audioPlayer?.nativeElement;
+    if (!audio) return;
+    const end = Math.round(audio.currentTime * 1000);
+    if (end <= this.loopStartMs()) {
+      this.errorMessage.set('Loop end must be after loop start.');
+      return;
+    }
+    this.loopEndMs.set(end);
+    this.loopEnabled.set(true);
+    this.errorMessage.set('');
+    audio.currentTime = this.loopStartMs() / 1000;
+    void audio.play();
+  }
+
+  toggleAudioLoop(): void {
+    this.loopEnabled.update(value => !value);
+  }
+
+  activeWordIndex(segmentIndex: number): number {
+    const segment = this.lesson()?.transcript?.segments[segmentIndex];
+    if (!segment?.words?.length) return -1;
+    const time = this.currentTimeMs();
+    return segment.words.findIndex(word => time >= word.startMs && time < word.endMs);
+  }
+
+  playWord(startMs: number): void {
+    const audio = this.audioPlayer?.nativeElement;
+    if (!audio) return;
+    this.sentencePlayback.set(false);
+    audio.currentTime = startMs / 1000;
+    void audio.play();
   }
 
   setPlaybackRate(event: Event): void {
