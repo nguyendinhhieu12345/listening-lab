@@ -1,3 +1,10 @@
 import { Component } from '@angular/core';
-@Component({selector:'ll-root',standalone:true,template:`<main class="shell"><header><b class="mark">LL</b><b>Listening Lab</b></header><section><p class="eyebrow">YOUR PERSONAL LISTENING WORKSPACE</p><h1>Build your English listening habit.</h1><p class="intro">Upload an audio lesson, follow its transcript, and practice one sentence at a time.</p><span class="status">Foundation setup · Workspace ready to be built</span></section></main>`,styles:[`.shell{max-width:1080px;margin:auto;padding:28px 24px}header{display:flex;align-items:center;gap:12px}.mark{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;color:white;background:#4657d5}section{max-width:680px;margin:15vh auto 0}.eyebrow{color:#5968c9;font-size:12px;font-weight:700;letter-spacing:.12em}h1{margin:16px 0;font-size:clamp(38px,6vw,64px);line-height:1.05;letter-spacing:-.04em}.intro{color:#667085;font-size:18px;line-height:1.7}.status{display:inline-block;margin-top:24px;padding:10px 14px;border:1px solid #dce1f5;border-radius:999px;color:#4657a8;background:white;font-size:13px}`]})
+import { RouterOutlet } from '@angular/router';
+
+@Component({
+  selector: 'll-root',
+  standalone: true,
+  imports: [RouterOutlet],
+  template: '<router-outlet />',
+})
 export class AppComponent {}
