@@ -1,7 +1,6 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { join, basename } from 'node:path';
-import { NotFoundException } from '@nestjs/common';
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { LessonStatus } from '@prisma/client';
 import { Queue } from 'bullmq';
 import { PrismaService } from '../../database/prisma.service';
