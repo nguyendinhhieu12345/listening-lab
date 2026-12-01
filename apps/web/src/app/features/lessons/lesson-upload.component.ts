@@ -12,6 +12,9 @@ interface SpeechRecognitionEventLike {
   results: ArrayLike<ArrayLike<SpeechRecognitionResultLike>>;
 }
 interface SpeechRecognitionLike {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
   start(): void;
   stop(): void;
   onresult: ((event: SpeechRecognitionEventLike) => void) | null;
@@ -334,7 +337,7 @@ export class LessonUploadComponent {
     if (b2.has(word)) return 'B2';
     if (b1.has(word)) return 'B1';
     if (a2.has(word)) return 'A2';
-    return 'A1/Unclassified';
+    return 'Unclassified';
   }
 
   vocabularyEntries(): Array<{ word: string; level: string; count: number }> {
@@ -347,9 +350,9 @@ export class LessonUploadComponent {
     }
     return [...counts.entries()]
       .map(([word, count]) => ({ word, count, level: this.vocabularyLevel(word) }))
-      .filter(item => this.vocabularyLevelFilter() === 'all' || item.level !== 'A1/Unclassified')
+      .filter(item => this.vocabularyLevelFilter() === 'all' || item.level !== 'Unclassified')
       .sort((a, b) => {
-        const rank: Record<string, number> = { B2: 0, B1: 1, A2: 2, 'A1/Unclassified': 3 };
+        const rank: Record<string, number> = { B2: 0, B1: 1, A2: 2, Unclassified: 3 };
         return rank[a.level] - rank[b.level] || b.count - a.count;
       }).slice(0, 80);
   }
@@ -367,6 +370,9 @@ export class LessonUploadComponent {
     const recognition = new Recognition();
     if (!recognition) return;
     this.speechRecognition = recognition;
+    recognition.lang = this.language() === 'en' ? 'en-US' : this.language();
+    recognition.continuous = false;
+    recognition.interimResults = false;
     recognition.onresult = event => {
       const spoken = Array.from(event.results).map((result: ArrayLike<SpeechRecognitionResultLike>) => result[0]?.transcript ?? '').join(' ').trim();
       this.shadowTranscript.set(spoken);
