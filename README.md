@@ -67,6 +67,9 @@ See [.env.example](.env.example). Never commit real secrets or uploaded learner 
 ## Project status
 Foundation scaffold. Authentication, lesson CRUD, uploads, transcription orchestration, alignment, exercises, recordings and progress tracking remain implementation milestones.
 
+## Audio upload pipeline
+See [Audio pipeline setup and API usage](docs/development/audio-pipeline.md) for the MP3 upload, background transcription and transcript polling flow.
+
 ## Documentation
 - [Architecture](docs/architecture/overview.md)
 - [Development setup](docs/development/setup.md)
