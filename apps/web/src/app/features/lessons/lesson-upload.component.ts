@@ -46,6 +46,10 @@ export class LessonUploadComponent {
   readonly savedVocabulary = signal<string[]>([]);
   readonly isRecording = signal(false);
   readonly recordingUrl = signal('');
+  readonly comprehensionAnswer = signal('');
+  readonly comprehensionFeedback = signal('');
+  readonly comprehensionScore = signal(0);
+  readonly comprehensionAnswered = signal(false);
   private recorder: MediaRecorder | null = null;
   private recordingChunks: BlobPart[] = [];
 
@@ -263,6 +267,27 @@ export class LessonUploadComponent {
     }
   }
 
+
+  comprehensionOptions(): string[] {
+    const segments = this.lesson()?.transcript?.segments ?? [];
+    const current = segments[this.exerciseIndex()];
+    if (!current) return [];
+    const distractors = segments.filter((item, index) => index !== this.exerciseIndex() && item.text !== current.text);
+    const selected = distractors.slice(0, 3).map(item => item.text);
+    return [current.text, ...selected].sort((a, b) => a.localeCompare(b));
+  }
+
+  checkComprehension(answer: string): void {
+    const expected = this.lesson()?.transcript?.segments[this.exerciseIndex()]?.text ?? '';
+    this.comprehensionAnswered.set(true);
+    if (this.normalizeAnswer(answer) === this.normalizeAnswer(expected)) {
+      this.comprehensionScore.update(value => value + 1);
+      this.comprehensionFeedback.set('Correct. You identified the sentence you heard.');
+    } else {
+      this.comprehensionFeedback.set('Not quite. Replay the audio and try to identify the sentence.');
+    }
+    this.comprehensionAnswer.set(answer);
+  }
 
   vocabularyWords(): string[] {
     const segments = this.lesson()?.transcript?.segments ?? [];
