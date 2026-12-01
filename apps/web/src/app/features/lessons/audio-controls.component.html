@@ -1,5 +1,4 @@
 <div class="player-panel">
-  <audio #audioPlayer controls preload="metadata" (timeupdate)="timeUpdate.emit()"></audio>
   <div class="player-tools">
     <label>Playback speed
       <select class="speed-select" (change)="playbackRateChange.emit($event)">
