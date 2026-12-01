@@ -32,6 +32,7 @@ export class LessonsService {
       },
     });
 
+    let queuedJob: Awaited<ReturnType<Queue['add']>> | undefined;
     try {
       const job = await this.audioQueue.add(
         'transcribe-audio',
@@ -44,12 +45,14 @@ export class LessonsService {
           removeOnFail: 500,
         },
       );
+      queuedJob = job;
       await this.prisma.lesson.update({
         where: { id: lesson.id },
         data: { status: LessonStatus.PROCESSING },
       });
       return { id: lesson.id, title: lesson.title, status: LessonStatus.PROCESSING, jobId: String(job.id) };
     } catch (error) {
+      await queuedJob?.remove().catch(() => undefined);
       await this.prisma.lesson.delete({ where: { id: lesson.id } });
       throw error;
     }
