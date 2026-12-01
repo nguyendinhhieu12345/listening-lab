@@ -23,7 +23,7 @@ export class LessonUploadComponent {
   readonly lesson = signal<LessonDetail | null>(null);
   readonly isUploading = signal(false);
   readonly errorMessage = signal('');
-  readonly practiceMode = signal<'transcript' | 'cloze' | 'dictation'>('transcript');
+  readonly practiceMode = signal<'transcript' | 'cloze' | 'dictation' | 'vocabulary' | 'shadowing' | 'comprehension'>('transcript');
   readonly activeSegmentIndex = signal(0);
   readonly exerciseIndex = signal(0);
   readonly clozeAnswer = signal('');
@@ -40,6 +40,14 @@ export class LessonUploadComponent {
   readonly loopStartMs = signal(0);
   readonly loopEndMs = signal(0);
   readonly currentTimeMs = signal(0);
+  readonly clozeBlankCount = signal(1);
+  readonly clozeHintVisible = signal(false);
+  readonly dictationDiff = signal<string[]>([]);
+  readonly savedVocabulary = signal<string[]>([]);
+  readonly isRecording = signal(false);
+  readonly recordingUrl = signal('');
+  private recorder: MediaRecorder | null = null;
+  private recordingChunks: BlobPart[] = [];
 
 
   audioUrl(id: string): string { return this.api.audioUrl(id); }
@@ -48,7 +56,7 @@ export class LessonUploadComponent {
     this.repeatSentence.update(value => !value);
   }
 
-  setPracticeMode(mode: 'transcript' | 'cloze' | 'dictation'): void {
+  setPracticeMode(mode: 'transcript' | 'cloze' | 'dictation' | 'vocabulary' | 'shadowing' | 'comprehension'): void {
     this.practiceMode.set(mode);
     this.exerciseIndex.set(0);
     this.clozeAnswer.set('');
