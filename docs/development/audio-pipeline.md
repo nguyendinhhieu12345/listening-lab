@@ -45,6 +45,7 @@ pnpm db:generate
 pnpm db:push
 pnpm nx serve api
 pnpm nx serve worker
+pnpm nx serve web
 ```
 
 The AI service is also available at `http://localhost:8001` when started through Compose. Its first transcription downloads the configured Whisper model.
