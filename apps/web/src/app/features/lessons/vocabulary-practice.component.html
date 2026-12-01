@@ -1,0 +1,32 @@
+<section class="practice-panel vocabulary-panel">
+                  <div class="practice-heading"><div><span class="eyebrow">VOCABULARY NOTEBOOK</span><h3>Học từ vựng bằng flashcard</h3></div><span class="muted">{{ savedVocabulary().length }} từ đã lưu</span></div>
+                  <p class="exercise-hint">Từ A2 trở lên được ưu tiên. Chọn thẻ để xem nghĩa tiếng Việt và câu ví dụ lấy trực tiếp từ bài nghe.</p>
+                  <div class="vocab-filter" role="group" aria-label="Vocabulary level filter">
+                    <button type="button" class="small-button" [class.active]="vocabularyLevelFilter() === 'A2+'" (click)="vocabularyLevelFilter.set('A2+'); resetFlashcards()">A2 trở lên</button>
+                    <button type="button" class="small-button" [class.active]="vocabularyLevelFilter() === 'all'" (click)="vocabularyLevelFilter.set('all'); resetFlashcards()">Tất cả từ</button>
+                  </div>
+                  @if (vocabularyEntries().length) {
+                    @let card = vocabularyEntries()[flashcardIndex() % vocabularyEntries().length];
+                    <div class="flashcard-wrap">
+                      <button type="button" class="flashcard" [class.revealed]="flashcardRevealed()" (click)="toggleFlashcard()" aria-live="polite">
+                        @if (!flashcardRevealed()) {
+                          <span class="flashcard-kicker">FRONT · {{ card.level }}</span><strong>{{ card.word }}</strong><span class="flashcard-hint">Chạm để xem nghĩa</span>
+                        } @else {
+                          <span class="flashcard-kicker">MEANING · {{ card.level }}</span><strong>{{ vocabularyMeaning(card.word) }}</strong>
+                          @if (vocabularyExample(card.word); as example) { <span class="flashcard-example">“{{ example }}”</span> }
+                          @else { <span class="flashcard-hint">Chưa tìm thấy câu ví dụ trong transcript.</span> }
+                          <span class="flashcard-hint">Từ xuất hiện {{ card.count }} lần trong bài nghe</span>
+                        }
+                      </button>
+                      <div class="flashcard-controls"><button type="button" class="small-button" (click)="moveFlashcard(-1)">← Trước</button><span>{{ flashcardIndex() + 1 }} / {{ vocabularyEntries().length }}</span><button type="button" class="small-button" (click)="moveFlashcard(1)">Tiếp →</button></div>
+                      <button type="button" class="save-word-button" [class.saved]="savedVocabulary().includes(card.word)" (click)="toggleVocabulary(card.word)">{{ savedVocabulary().includes(card.word) ? '★ Đã lưu vào sổ từ' : '+ Lưu từ này' }}</button>
+                    </div>
+                    <div class="vocabulary-list">
+                      @for (entry of vocabularyEntries(); track entry.word) {
+                        <button type="button" class="vocabulary-chip" [class.saved]="savedVocabulary().includes(entry.word)" (click)="flashcardIndex.set($index); flashcardRevealed.set(false)">
+                          <strong>{{ entry.word }}</strong><span class="level-tag">{{ entry.level }}</span><span>{{ vocabularyMeaning(entry.word) }}</span>
+                        </button>
+                      }
+                    </div>
+                  } @else { <p class="muted">Chưa tìm thấy từ A2+ đã phân loại trong bài nghe. Có thể chuyển sang “Tất cả từ”.</p> }
+                </section>
