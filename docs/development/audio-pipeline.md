@@ -39,7 +39,7 @@ From the repository root:
 
 ```bash
 cp .env.example .env
-docker compose up -d postgres redis
+docker compose up -d postgres redis ai-service
 pnpm install
 pnpm db:generate
 pnpm db:push
@@ -47,7 +47,9 @@ pnpm nx serve api
 pnpm nx serve worker
 ```
 
-In another terminal:
+The AI service is also available at `http://localhost:8001` when started through Compose. Its first transcription downloads the configured Whisper model.
+
+In another terminal (only if you prefer running the AI service directly instead of Compose):
 
 ```bash
 python -m venv .venv
