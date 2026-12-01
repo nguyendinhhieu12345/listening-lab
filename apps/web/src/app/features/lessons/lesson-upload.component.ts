@@ -5,6 +5,20 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { timer, switchMap, takeWhile } from 'rxjs';
 import { LessonDetail, LessonsApiService } from './lessons-api.service';
 
+interface SpeechRecognitionResultLike {
+  transcript: string;
+}
+interface SpeechRecognitionEventLike {
+  results: ArrayLike<ArrayLike<SpeechRecognitionResultLike>>;
+}
+interface SpeechRecognitionLike {
+  start(): void;
+  stop(): void;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+}
+
 @Component({
   selector: 'll-lesson-upload',
   standalone: true,
@@ -58,7 +72,7 @@ export class LessonUploadComponent {
   readonly shadowScore = signal<number | null>(null);
   readonly shadowFeedback = signal('');
   readonly isRecognizing = signal(false);
-  private speechRecognition: { start: () => void; stop: () => void; onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onerror: (() => void) | null; onend: (() => void) | null } | null = null;
+  private speechRecognition: SpeechRecognitionLike | null = null;
 
 
   audioUrl(id: string): string { return this.api.audioUrl(id); }
@@ -342,8 +356,8 @@ export class LessonUploadComponent {
 
   async startShadowRecognition(): Promise<void> {
     const speechWindow = window as unknown as {
-      SpeechRecognition?: new () => typeof this.speechRecognition;
-      webkitSpeechRecognition?: new () => typeof this.speechRecognition;
+      SpeechRecognition?: new () => SpeechRecognitionLike;
+      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
     };
     const Recognition = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
     if (!Recognition) {
@@ -354,7 +368,7 @@ export class LessonUploadComponent {
     if (!recognition) return;
     this.speechRecognition = recognition;
     recognition.onresult = event => {
-      const spoken = Array.from(event.results).map(result => result[0]?.transcript ?? '').join(' ').trim();
+      const spoken = Array.from(event.results).map((result: ArrayLike<SpeechRecognitionResultLike>) => result[0]?.transcript ?? '').join(' ').trim();
       this.shadowTranscript.set(spoken);
       const expected = this.lesson()?.transcript?.segments[this.exerciseIndex()]?.text ?? '';
       this.shadowScore.set(this.wordMatchPercent(expected, spoken));
