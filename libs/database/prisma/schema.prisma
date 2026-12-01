@@ -15,6 +15,7 @@ model Lesson {
   mimeType String
   sizeBytes BigInt
   durationMs Int?
+  errorMessage String?
   status LessonStatus @default(UPLOADED)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
