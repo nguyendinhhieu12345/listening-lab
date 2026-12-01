@@ -3,7 +3,10 @@ import { Component, DestroyRef, ElementRef, HostListener, ViewChild, inject, sig
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { timer, switchMap, takeWhile } from 'rxjs';
-import { LessonDetail, LessonHistoryItem, LessonsApiService } from './lessons-api.service';\nimport { LessonHistoryComponent } from './lesson-history.component';\nimport { AudioControlsComponent } from './audio-controls.component';\nimport { TranscriptListComponent } from './transcript-list.component';
+import { LessonDetail, LessonHistoryItem, LessonsApiService } from './lessons-api.service';
+import { LessonHistoryComponent } from './lesson-history.component';
+import { AudioControlsComponent } from './audio-controls.component';
+import { TranscriptListComponent } from './transcript-list.component';
 
 interface SpeechRecognitionResultLike {
   transcript: string;
@@ -34,7 +37,8 @@ export class LessonUploadComponent {
   private readonly api = inject(LessonsApiService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly history = signal<LessonHistoryItem[]>([]);\n  readonly selectedFile = signal<File | null>(null);
+  readonly history = signal<LessonHistoryItem[]>([]);
+  readonly selectedFile = signal<File | null>(null);
   readonly title = signal('');
   readonly language = signal('en');
   readonly lesson = signal<LessonDetail | null>(null);
@@ -80,7 +84,25 @@ export class LessonUploadComponent {
   private speechRecognition: SpeechRecognitionLike | null = null;
 
 
-  ngOnInit(): void { this.loadHistory(); }\n\n  loadHistory(): void {\n    this.api.getHistory().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({\n      next: items => this.history.set(items),\n      error: () => this.errorMessage.set('Không thể tải lịch sử bài nghe. Hãy kiểm tra kết nối API.'),\n    });\n  }\n\n  openHistoryLesson(id: string): void {\n    this.errorMessage.set('');\n    this.selectedFile.set(null);\n    this.api.getById(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({\n      next: lesson => { this.lesson.set(lesson); this.title.set(lesson.title); this.language.set(lesson.transcript?.language || 'en'); },\n      error: error => this.errorMessage.set(this.getErrorMessage(error)),\n    });\n  }\n\n  audioUrl(id: string): string { return this.api.audioUrl(id); }
+  ngOnInit(): void { this.loadHistory(); }
+
+  loadHistory(): void {
+    this.api.getHistory().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: items => this.history.set(items),
+      error: () => this.errorMessage.set('Không thể tải lịch sử bài nghe. Hãy kiểm tra kết nối API.'),
+    });
+  }
+
+  openHistoryLesson(id: string): void {
+    this.errorMessage.set('');
+    this.selectedFile.set(null);
+    this.api.getById(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: lesson => { this.lesson.set(lesson); this.title.set(lesson.title); this.language.set(lesson.transcript?.language || 'en'); },
+      error: error => this.errorMessage.set(this.getErrorMessage(error)),
+    });
+  }
+
+  audioUrl(id: string): string { return this.api.audioUrl(id); }
 
   toggleRepeatSentence(): void {
     this.repeatSentence.update(value => !value);
@@ -571,7 +593,8 @@ export class LessonUploadComponent {
             updatedAt: new Date().toISOString(),
             transcript: null,
           });
-          this.loadHistory();\n          this.pollLesson(response.id);
+          this.loadHistory();
+          this.pollLesson(response.id);
         },
         error: error => {
           this.isUploading.set(false);
