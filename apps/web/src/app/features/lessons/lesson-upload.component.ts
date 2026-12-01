@@ -10,23 +10,6 @@ import { TranscriptListComponent } from './transcript-list.component';
 import { VocabularyPracticeComponent } from './vocabulary-practice.component';
 import { ShadowingPracticeComponent } from './shadowing-practice.component';
 
-interface SpeechRecognitionResultLike {
-  transcript: string;
-}
-interface SpeechRecognitionEventLike {
-  results: ArrayLike<ArrayLike<SpeechRecognitionResultLike>>;
-}
-interface SpeechRecognitionLike {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  start(): void;
-  stop(): void;
-  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
-  onerror: (() => void) | null;
-  onend: (() => void) | null;
-}
-
 @Component({
   selector: 'll-lesson-upload',
   standalone: true,
@@ -312,8 +295,6 @@ export class LessonUploadComponent {
     this.comprehensionAnswered.set(false);
     this.comprehensionAnswer.set('');
     this.comprehensionFeedback.set('');
-    this.shadowTranscript.set('');
-    this.shadowScore.set(null);
   }
 
   @HostListener('window:keydown', ['$event'])
