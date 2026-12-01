@@ -150,7 +150,14 @@
                     </div>
                   } @else {
                     <h3>Lesson completed!</h3>
-                    <p class="muted">You have reached the end of this practice.</p>
+                    @if (practiceMode() === 'cloze') {
+                      <div class="final-result">
+                        <p class="final-score">{{ clozeCorrectCount() }} / {{ transcript.segments.length }} correct answers</p>
+                        <p class="muted">You completed the Cloze exercise. Review the transcript or practice again to improve your score.</p>
+                      </div>
+                    } @else {
+                      <p class="muted">You have reached the end of this practice.</p>
+                    }
                     <button type="button" class="small-button" (click)="restartExercise()">Practice again</button>
                   }
                 </section>
