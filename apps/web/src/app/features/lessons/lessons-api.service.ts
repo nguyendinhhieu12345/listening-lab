@@ -17,6 +17,7 @@ export interface TranscriptSegment {
   startMs: number;
   endMs: number;
   text: string;
+  words: Array<{ text: string; startMs: number; endMs: number }>;
 }
 
 export interface LessonDetail {
