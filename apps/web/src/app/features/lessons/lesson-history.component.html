@@ -1,0 +1,19 @@
+<section class="history-panel" aria-label="Lesson history">
+  <div class="history-heading">
+    <div><p class="eyebrow">YOUR LIBRARY</p><h3>Audio đã tải lên</h3></div>
+    <span class="history-count">{{ lessons.length }} / 100</span>
+  </div>
+  @if (lessons.length) {
+    <div class="history-list">
+      @for (lesson of lessons; track lesson.id) {
+        <button type="button" class="history-item" [class.selected]="selectedId === lesson.id" (click)="lessonSelected.emit(lesson.id)">
+          <span class="history-icon">♫</span>
+          <span class="history-copy"><strong>{{ lesson.title }}</strong><small>{{ lesson.originalName }} · {{ formatDate(lesson.createdAt) }}</small></span>
+          <span class="history-status" [class.ready]="lesson.status === 'READY'" [class.failed]="lesson.status === 'FAILED'">{{ statusLabel(lesson.status) }}</span>
+        </button>
+      }
+    </div>
+  } @else {
+    <p class="history-empty">Chưa có bài nghe nào. File đã tải lên sẽ xuất hiện ở đây để bạn luyện lại.</p>
+  }
+</section>
