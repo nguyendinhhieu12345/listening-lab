@@ -4,6 +4,7 @@ import { BullModule } from '@nestjs/bullmq';
 import { PrismaModule } from './database/prisma.module';
 import { HealthModule } from './modules/health/health.module';
 import { LessonsModule } from './modules/lessons/lessons.module';
+import { SpeakingModule } from './modules/speaking/speaking.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { LessonsModule } from './modules/lessons/lessons.module';
     PrismaModule,
     HealthModule,
     LessonsModule,
+    SpeakingModule,
   ],
 })
 export class AppModule {}
