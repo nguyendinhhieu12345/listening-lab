@@ -22,3 +22,6 @@
 - Keep original uploads immutable and derivatives separate.
 - Validate AI timestamps and treat transcript text as untrusted input.
 - Keep model weights and user audio out of Git.
+
+## AI Speaking Partner (feature branch)
+The `feature/ai-speaking-rag` branch adds a local-first Speaking module. Angular calls NestJS; the API uses Ollama for chat and embeddings, retrieves CEFR/topic-filtered knowledge chunks from PostgreSQL, and persists conversation sessions and messages. See `docs/ai-speaking/` for architecture, setup and workflow. The current MVP is turn-based text chat with browser TTS, not realtime voice.
