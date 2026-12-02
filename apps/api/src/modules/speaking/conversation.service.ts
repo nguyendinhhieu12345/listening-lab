@@ -3,7 +3,7 @@ import { PrismaService } from '../../database/prisma.service';
 import { KnowledgeService } from './knowledge.service';
 import { OllamaService } from './ollama.service';
 
-interface TutorReply {
+export interface TutorReply {
   reply: string; correction: string | null; explanationVi: string | null;
   betterExpression: string | null; vocabulary: string[]; nextQuestion: string;
 }
