@@ -86,3 +86,8 @@ See [Audio pipeline setup and API usage](docs/development/audio-pipeline.md) for
 
 ## License
 TBD.
+## AI Speaking Partner (local RAG)
+
+A local-first English conversation tutor is available on the `feature/ai-speaking-rag` branch at `/speaking`. It uses Ollama for local chat generation and embeddings, PostgreSQL for knowledge chunks and conversation history, and browser speech synthesis to read tutor replies. The first milestone is turn-based text chat, not realtime voice.
+
+To set it up, install Ollama, pull `qwen2.5:1.5b` and `nomic-embed-text`, configure the `OLLAMA_*` variables in `.env`, apply the Prisma migration, then start the API and web app. Follow [AI Speaking Partner setup](docs/ai-speaking/setup.md), [architecture](docs/ai-speaking/overview.md), and [developer workflow](docs/ai-speaking/workflow.md).
