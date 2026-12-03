@@ -16,7 +16,7 @@
 <section class="voice-panel" [class.active]="voiceMode">
 <div class="voice-orb" [class.listening]="voiceListening" [class.speaking]="voiceProcessing"><span>{{voiceListening?'🎙':voiceProcessing?'🔊':'🎧'}}</span></div>
 <div class="voice-copy"><strong>{{voiceMode?'Voice conversation is on':'Want to practise speaking?'}}</strong><p>{{voiceMode?(interimTranscript||voiceStatus):'Start voice mode once. Speak naturally; the AI will listen, answer aloud, then listen for your next turn.'}}</p></div>
-<button *ngIf="!voiceMode" class="voice-start" [disabled]="!connected||loading" (click)="startVoiceConversation()">🎙 Start voice conversation</button>
+<button *ngIf="!voiceMode" class="voice-start" [disabled]="!connected||loading||!voiceSupported" (click)="startVoiceConversation()">{{voiceSupported ? '🎙 Start voice conversation' : 'Voice mode unavailable in this browser'}}</button>
 <button *ngIf="voiceMode" class="voice-stop" (click)="stopVoiceConversation()">■ Stop voice</button>
 </section>
 <div class="voice-tip" *ngIf="!voiceSupported">Your browser does not support continuous speech recognition. Use Chrome or Edge for voice conversation. You can still use manual recording below.</div>
