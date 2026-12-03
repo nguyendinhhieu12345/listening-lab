@@ -1,0 +1,30 @@
+<main class="dictation-page">
+  <header class="hero">
+    <div><p class="eyebrow">LISTENING LAB · DICTATION</p><h1>Word-by-word dictation</h1><p>Listen to a sentence, then type each word in order. Practice by CEFR level and topic.</p></div>
+    <span class="practice-tag">Listen · Type · Check</span>
+  </header>
+  <section class="settings">
+    <label>English level<select [(ngModel)]="level" (ngModelChange)="changeSettings()"><option *ngFor="let item of levels" [value]="item">{{ item }}</option></select></label>
+    <label>Topic<select [(ngModel)]="topic" (ngModelChange)="changeSettings()"><option *ngFor="let item of topics" [value]="item">{{ item }}</option></select></label>
+    <div class="score"><span>Accuracy</span><strong>{{ accuracy }}%</strong><small>{{ correctCount }} / {{ totalChecked }} correct words</small></div>
+  </section>
+  <section class="exercise" *ngIf="current; else empty">
+    <div class="exercise-top"><span>{{ level }} · {{ topic }}</span><span>Sentence {{ itemIndex + 1 }} / {{ items.length }}</span></div>
+    <div class="progress"><span [style.width.%]="progress"></span></div>
+    <h2>Listen carefully</h2>
+    <p class="instruction">Play the full sentence. Then write the missing word one by one.</p>
+    <button class="listen-main" type="button" (click)="playSentence()">▶ Listen to sentence</button>
+    <div class="word-progress"><span *ngFor="let word of words; let i = index" [class.done]="i < wordIndex" [class.active]="i === wordIndex && !completed">{{ i < wordIndex ? word : i === wordIndex && !completed ? '___' : '___' }}</span></div>
+    <div class="answer-area" *ngIf="!completed">
+      <p>Word {{ wordIndex + 1 }} of {{ words.length }}</p>
+      <div class="answer-row"><input [(ngModel)]="answer" (keyup.enter)="checked ? nextWord() : check()" [disabled]="checked" placeholder="Type the word you hear" autocomplete="off" autofocus /><button type="button" class="secondary" (click)="playCurrentWord()">Hear word</button></div>
+      <div class="result" *ngIf="checked" [class.correct]="answer.trim().toLowerCase().replace('.', '') === currentWord.toLowerCase().replace('.', '')">
+        <strong>{{ answer.trim().toLowerCase().replace('.', '') === currentWord.toLowerCase().replace('.', '') ? 'Correct!' : 'Not quite' }}</strong>
+        <span>Answer: {{ currentWord }}</span>
+      </div>
+      <button class="primary" type="button" [disabled]="!answer.trim()" (click)="checked ? nextWord() : check()">{{ checked ? (wordIndex + 1 === words.length ? 'Finish sentence' : 'Next word') : 'Check answer' }} →</button>
+    </div>
+    <div class="completion" *ngIf="completed"><h2>Sentence completed!</h2><p>{{ current.sentence }}</p><p>Your accuracy: <strong>{{ accuracy }}%</strong></p><button class="primary" (click)="nextSentence()">{{ itemIndex + 1 === items.length ? 'Restart practice' : 'Next sentence' }} →</button></div>
+  </section>
+  <ng-template #empty><section class="exercise empty"><h2>No exercise for this selection yet</h2><p>Choose another level or topic. More dictation sets will be added.</p></section></ng-template>
+</main>
