@@ -51,3 +51,11 @@ Remaining production milestones:
 5. Build a repeatable RAG evaluation dataset, improve chunking/ranking and add citations to retrieved learning notes.
 6. Move to pgvector when corpus size and query latency justify it.
 7. Add rate limits, quotas, privacy controls and deployment hardening before public access.
+
+
+## December 2026 UX update
+
+- Dictation supports three target sizes: individual words, useful phrases/chunks, and complete sentences. It includes A1–C1 examples, level/topic filters, slow replay, full-sentence playback, accuracy tracking, and Vietnamese sentence meaning revealed after a successful complete answer or at the end of a set.
+- AI Speaking has a dedicated **Start voice conversation** control. In supported browsers (Chrome/Edge), browser SpeechRecognition displays interim words while the learner speaks. When the learner finishes a turn, the app sends the recognized text to the local Ollama tutor, streams the answer text, reads the answer aloud, and reopens listening for the next turn.
+- This is conversational turn-taking, not full-duplex streaming audio. Browser speech recognition may use a browser-vendor cloud service; Ollama chat inference remains local. Browser SpeechSynthesis provides the spoken response. Manual Faster-Whisper upload remains as a fallback when browser speech recognition is unavailable.
+- Microphone permission is requested when the learner explicitly starts voice conversation. The UI shows listening, thinking, and speaking states and provides a visible stop control.
