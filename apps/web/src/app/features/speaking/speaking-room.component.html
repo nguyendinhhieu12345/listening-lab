@@ -1,22 +1,22 @@
 <main class="speaking-page">
   <header class="page-header">
     <div><p class="eyebrow">LISTENING LAB · SPEAKING</p><h1>AI Speaking Partner</h1>
-      <p class="subtitle">Practice English one conversation at a time. Your tutor adapts to your level.</p></div>
-    <span class="connection" [class.online]="connected"><span class="dot"></span>{{ connected ? 'Local AI connected' : 'Ollama is offline' }}</span>
+      <p class="subtitle">Practice English with a local AI tutor. Choose your level and topic.</p></div>
+    <span class="connection" [class.online]="connected"><span class="dot"></span>{{ healthMessage }}</span>
   </header>
   <section class="setup-card" *ngIf="!session">
-    <div class="setup-heading"><div><h2>Set up your practice</h2><p>Choose your level and a topic to begin.</p></div><span class="model-tag">{{ modelName || 'Local model' }}</span></div>
+    <div class="setup-heading"><div><h2>Set up your practice</h2><p>Short answers, gentle corrections and Vietnamese explanations.</p></div><span class="model-tag">{{ modelName || 'Local model' }}</span></div>
     <div class="settings-grid">
       <label>English level<select [(ngModel)]="level"><option value="A1">A1 · Beginner</option><option value="A2">A2 · Elementary</option><option value="B1">B1 · Intermediate</option><option value="B2">B2 · Upper intermediate</option><option value="C1">C1 · Advanced</option></select></label>
       <label>Conversation topic<select [(ngModel)]="topic"><option>Daily Life</option><option>Introduction</option><option>Hobbies</option><option>Food</option><option>Work</option><option>Travel</option><option>Plans</option><option>Opinions</option><option>Socializing</option></select></label>
       <label>Practice style<select [(ngModel)]="mode"><option value="teacher">Teacher · gentle corrections</option><option value="friendly">Friendly conversation</option></select></label>
     </div>
-    <div class="setup-footer"><p>Runs with a local Ollama model. No paid LLM API key is required.</p>
-      <button class="primary" [disabled]="!connected || loading" (click)="start()">{{ loading ? 'Starting...' : 'Start conversation' }} →</button></div>
-    <p class="warning" *ngIf="!connected">Start Ollama and download the models. See docs/ai-speaking/setup.md.</p>
+    <div class="setup-footer"><p>{{ seeding ? 'Preparing your learning knowledge...' : knowledgeReady ? 'RAG knowledge is ready.' : 'Local model · no paid API key required.' }}</p>
+      <button class="primary" [disabled]="!connected || loading || seeding" (click)="start()">{{ loading ? 'Starting...' : seeding ? 'Preparing...' : 'Start conversation' }} →</button></div>
+    <p class="warning" *ngIf="!connected">Start Ollama and make sure both configured models are downloaded. See docs/ai-speaking/setup.md.</p>
   </section>
   <section class="chat-card" *ngIf="session">
-    <header class="chat-header"><div><span class="level-pill">{{ session.level }}</span><strong>{{ session.topic }}</strong><small>Local AI tutor · Turn-based practice</small></div><button class="secondary" (click)="session = null">New session</button></header>
+    <header class="chat-header"><div><span class="level-pill">{{ session.level }}</span><strong>{{ session.topic }}</strong><small>Local AI tutor · Text conversation with read-aloud</small></div><button class="secondary" (click)="session = null">New session</button></header>
     <div class="messages">
       <article class="message" *ngFor="let message of messages" [class.user]="message.role === 'USER'">
         <div class="avatar">{{ message.role === 'USER' ? 'YOU' : 'AI' }}</div>
@@ -28,7 +28,7 @@
           <div class="vocabulary" *ngIf="message.feedback?.vocabulary?.length"><span *ngFor="let word of message.feedback?.vocabulary">{{ word }}</span></div>
         </div>
       </article>
-      <div class="thinking" *ngIf="loading">AI is thinking...</div>
+      <div class="thinking" *ngIf="loading">AI is preparing your answer. The first reply may take longer while the model warms up...</div>
     </div>
     <form class="composer" (ngSubmit)="send()"><textarea name="draft" [(ngModel)]="draft" rows="2" placeholder="Type your answer in English..." [disabled]="loading"></textarea><button class="primary" type="submit" [disabled]="!draft.trim() || loading">Send ↑</button></form>
     <p class="chat-hint">Use Listen to hear the AI response at a learner-friendly speed.</p>
