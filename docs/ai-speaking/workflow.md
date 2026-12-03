@@ -59,3 +59,13 @@ Remaining production milestones:
 - AI Speaking has a dedicated **Start voice conversation** control. In supported browsers (Chrome/Edge), browser SpeechRecognition displays interim words while the learner speaks. When the learner finishes a turn, the app sends the recognized text to the local Ollama tutor, streams the answer text, reads the answer aloud, and reopens listening for the next turn.
 - This is conversational turn-taking, not full-duplex streaming audio. Browser speech recognition may use a browser-vendor cloud service; Ollama chat inference remains local. Browser SpeechSynthesis provides the spoken response. Manual Faster-Whisper upload remains as a fallback when browser speech recognition is unavailable.
 - Microphone permission is requested when the learner explicitly starts voice conversation. The UI shows listening, thinking, and speaking states and provides a visible stop control.
+
+
+## December 3, 2026 — recording and playback reliability
+
+- Shadowing can record a webcam video with microphone audio and replay it locally in the page. The recording is held in a browser object URL only; it is not uploaded or persisted and disappears when the page is reloaded.
+- Sentence playback now waits for audio metadata before seeking to the selected segment start. It must play only the selected segment and stop at that segment's end; transcript, shadowing, comprehension and text-practice controls all use the same parent playback handler.
+- Voice conversation now gates recognition during tutor thinking and speech. The microphone should only reopen after browser SpeechSynthesis finishes, preventing the tutor's own voice from being submitted as a learner turn.
+- The Speaking panel shows the accumulated live recognition transcript, including interim words. Recognition accuracy and latency still depend on the browser speech-recognition implementation.
+- Manual Record then transcribe stops its duration timer immediately, releases microphone tracks after recording, waits for transcription to finish, and appends each subsequent transcript to the existing draft rather than replacing it.
+- These are frontend changes; verify camera/microphone permissions and media behavior in Chrome/Edge on the target machine. CI does not validate real hardware capture or browser echo behavior.
