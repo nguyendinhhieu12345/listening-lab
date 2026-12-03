@@ -1,28 +1,33 @@
 <main class="speaking-page">
-  <header class="page-header"><div><p class="eyebrow">LISTENING LAB · SPEAKING</p><h1>AI Speaking Partner</h1><p class="subtitle">Practice English with a local AI tutor. Type or speak, then review corrections in Vietnamese.</p></div>
-    <span class="connection" [class.online]="connected"><span class="dot"></span>{{ healthMessage }}</span></header>
-  <section class="history-card" *ngIf="!session && history.length"><h2>Recent practice</h2><button class="history-item" *ngFor="let item of history" (click)="openSession(item.id)"><span><strong>{{ item.topic }}</strong><small>{{ item.level }} · {{ item.mode }} · {{ item.updatedAt | date:'medium' }}</small><small>{{ item.messages[0]?.content || 'No messages yet' }}</small></span><b>Resume →</b></button></section>
-  <section class="setup-card" *ngIf="!session">
-    <div class="setup-heading"><div><h2>Set up your practice</h2><p>Short answers, gentle corrections and Vietnamese explanations.</p></div><span class="model-tag">{{ modelName || 'Local model' }}</span></div>
-    <div class="settings-grid">
-      <label>English level<select [(ngModel)]="level"><option value="A1">A1 · Beginner</option><option value="A2">A2 · Elementary</option><option value="B1">B1 · Intermediate</option><option value="B2">B2 · Upper intermediate</option><option value="C1">C1 · Advanced</option></select></label>
-      <label>Conversation topic<select [(ngModel)]="topic"><option>Daily Life</option><option>Introduction</option><option>Hobbies</option><option>Food</option><option>Work</option><option>Travel</option><option>Plans</option><option>Opinions</option><option>Socializing</option></select></label>
-      <label>Practice style<select [(ngModel)]="mode"><option value="teacher">Teacher · gentle corrections</option><option value="friendly">Friendly conversation</option></select></label>
-    </div>
-    <div class="setup-footer"><p>{{ seeding ? 'Preparing your learning knowledge...' : knowledgeReady ? 'RAG knowledge is ready.' : 'Local model · no paid API key required.' }}</p><button class="primary" [disabled]="!connected || loading || seeding" (click)="start()">{{ loading ? 'Starting...' : seeding ? 'Preparing...' : 'Start conversation' }} →</button></div>
-    <p class="warning" *ngIf="!connected">Start Ollama and make sure both configured models are downloaded. See docs/ai-speaking/setup.md.</p>
-  </section>
-  <section class="chat-card" *ngIf="session">
-    <header class="chat-header"><div><span class="level-pill">{{ session.level }}</span><strong>{{ session.topic }}</strong><small>Local Faster-Whisper microphone transcription · Ollama tutor</small></div><button class="secondary" (click)="session = null; messages = []">New session</button></header>
-    <div class="messages"><article class="message" *ngFor="let message of messages" [class.user]="message.role === 'USER'">
-      <div class="avatar">{{ message.role === 'USER' ? 'YOU' : 'AI' }}</div><div class="message-body"><p>{{ message.content }}<span class="cursor" *ngIf="message.streaming">▍</span></p>
-        <button class="listen-button" *ngIf="message.role === 'ASSISTANT' && !message.streaming" (click)="speak(message.content)">▶ Listen</button>
-        <div class="feedback" *ngIf="message.feedback?.correction"><strong>Suggested correction</strong><p class="corrected">{{ message.feedback?.correction }}</p><p *ngIf="message.feedback?.explanationVi">{{ message.feedback?.explanationVi }}</p><p *ngIf="message.feedback?.betterExpression">More natural: {{ message.feedback?.betterExpression }}</p></div>
-        <div class="vocabulary" *ngIf="message.feedback?.vocabulary?.length"><span *ngFor="let word of message.feedback?.vocabulary">{{ word }}</span></div>
-      </div></article><div class="thinking" *ngIf="loading && !messages[messages.length - 1]?.streaming">Finding useful examples and starting the answer...</div></div>
-    <form class="composer" (ngSubmit)="send()"><div class="composer-tools"><button type="button" class="mic-button" [class.recording]="recording" [disabled]="loading || transcribing" (click)="toggleRecording()">{{ recording ? '■ Stop' : '🎙 Speak' }}</button><span *ngIf="recording" class="recording-label">Recording · {{ recordingSeconds }}s / 60s</span><span *ngIf="transcribing" class="recording-label">Transcribing with local AI...</span></div>
-      <textarea name="draft" [(ngModel)]="draft" rows="2" placeholder="Type your answer or use the microphone..." [disabled]="loading || transcribing"></textarea><button class="primary" type="submit" [disabled]="!draft.trim() || loading || transcribing">Send ↑</button></form>
-    <p class="chat-hint">Review the transcription before sending. Microphone audio is processed by your local Faster-Whisper service and is not saved as a recording by this feature.</p>
-  </section>
-  <p class="error" *ngIf="error">{{ error }}</p>
+<header class="page-header"><div><p class="eyebrow">LISTENING LAB · SPEAKING</p><h1>AI Speaking Partner</h1><p class="subtitle">Talk with your AI tutor. It listens, replies aloud, and gives gentle corrections in Vietnamese.</p></div><span class="connection" [class.online]="connected"><span class="dot"></span>{{healthMessage}}</span></header>
+<section class="history-card" *ngIf="!session&&history.length"><h2>Recent practice</h2><button class="history-item" *ngFor="let item of history" (click)="openSession(item.id)"><span><strong>{{item.topic}}</strong><small>{{item.level}} · {{item.mode}} · {{item.updatedAt|date:'medium'}}</small><small>{{item.messages[0]?.content||'No messages yet'}}</small></span><b>Resume →</b></button></section>
+<section class="setup-card" *ngIf="!session">
+<div class="setup-heading"><div><h2>Choose your practice</h2><p>Start at your level. The tutor speaks slowly and asks one question at a time.</p></div><span class="model-tag">{{modelName||'Local model'}}</span></div>
+<div class="settings-grid">
+<label>English level<select [(ngModel)]="level"><option value="A1">A1 · Beginner</option><option value="A2">A2 · Elementary</option><option value="B1">B1 · Intermediate</option><option value="B2">B2 · Upper intermediate</option><option value="C1">C1 · Advanced</option></select></label>
+<label>Topic<select [(ngModel)]="topic"><option>Daily Life</option><option>Introduction</option><option>Hobbies</option><option>Food</option><option>Work</option><option>Travel</option><option>Plans</option><option>Opinions</option><option>Socializing</option></select></label>
+<label>Style<select [(ngModel)]="mode"><option value="teacher">Teacher · correct my English</option><option value="friendly">Friendly conversation</option></select></label>
+</div>
+<div class="setup-footer"><p>{{seeding?'Preparing learning knowledge...':knowledgeReady?'Learning knowledge is ready.':'Local AI · no paid API key required.'}}</p><button class="primary" [disabled]="!connected||loading||seeding" (click)="start()">{{loading?'Starting...':'Start practice →'}}</button></div>
+<p class="warning" *ngIf="!connected">Start Ollama and check both configured models. See docs/ai-speaking/setup.md.</p>
+</section>
+<section class="chat-card" *ngIf="session">
+<header class="chat-header"><div><span class="level-pill">{{session.level}}</span><strong>{{session.topic}}</strong><small>One-to-one speaking practice</small></div><button class="secondary" (click)="stopVoiceConversation();session=null;messages=[]">End session</button></header>
+<section class="voice-panel" [class.active]="voiceMode">
+<div class="voice-orb" [class.listening]="voiceListening" [class.speaking]="voiceProcessing"><span>{{voiceListening?'🎙':voiceProcessing?'🔊':'🎧'}}</span></div>
+<div class="voice-copy"><strong>{{voiceMode?'Voice conversation is on':'Want to practise speaking?'}}</strong><p>{{voiceMode?(interimTranscript||voiceStatus):'Start voice mode once. Speak naturally; the AI will listen, answer aloud, then listen for your next turn.'}}</p></div>
+<button *ngIf="!voiceMode" class="voice-start" [disabled]="!connected||loading" (click)="startVoiceConversation()">🎙 Start voice conversation</button>
+<button *ngIf="voiceMode" class="voice-stop" (click)="stopVoiceConversation()">■ Stop voice</button>
+</section>
+<div class="voice-tip" *ngIf="!voiceSupported">Your browser does not support continuous speech recognition. Use Chrome or Edge for voice conversation. You can still use manual recording below.</div>
+<div class="messages" #messageList><article class="message" *ngFor="let message of messages" [class.user]="message.role==='USER'"><div class="avatar">{{message.role==='USER'?'YOU':'AI'}}</div><div class="message-body"><p>{{message.content}}<span class="cursor" *ngIf="message.streaming">▍</span></p>
+<button class="listen-button" *ngIf="message.role==='ASSISTANT'&&!message.streaming" (click)="speak(message.content)">▶ Listen again</button>
+<div class="feedback" *ngIf="message.feedback?.correction"><strong>Correction</strong><p class="corrected">{{message.feedback?.correction}}</p><p *ngIf="message.feedback?.explanationVi">{{message.feedback?.explanationVi}}</p><p *ngIf="message.feedback?.betterExpression">More natural: {{message.feedback?.betterExpression}}</p></div>
+<div class="vocabulary" *ngIf="message.feedback?.vocabulary?.length"><span *ngFor="let word of message.feedback?.vocabulary">{{word}}</span></div>
+</div></article><div class="thinking" *ngIf="loading">AI is thinking...</div></div>
+<div class="manual-fallback" *ngIf="!voiceMode"><p>Or use text / manual recording</p><form class="composer" (ngSubmit)="send()"><textarea name="draft" [(ngModel)]="draft" rows="2" placeholder="Type your answer..." [disabled]="loading||transcribing"></textarea><button class="primary" type="submit" [disabled]="!draft.trim()||loading||transcribing">Send ↑</button></form>
+<div class="manual-record"><button type="button" class="mic-button" [class.recording]="recording" [disabled]="loading||transcribing" (click)="toggleRecording()">{{recording?'■ Stop recording':'🎙 Record then transcribe'}}</button><span *ngIf="recording">Recording {{recordingSeconds}}s / 60s</span><span *ngIf="transcribing">Transcribing with Faster-Whisper...</span></div></div>
+<p class="chat-hint">Voice mode uses your browser's speech recognition for live interim text and browser speech synthesis for spoken replies. Browser speech recognition may use the browser vendor's speech service. Audio is not saved by this app.</p>
+</section>
+<p class="error" *ngIf="error">{{error}}</p>
 </main>
