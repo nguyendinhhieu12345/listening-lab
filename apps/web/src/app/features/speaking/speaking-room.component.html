@@ -15,10 +15,15 @@
 <header class="chat-header"><div><span class="level-pill">{{session.level}}</span><strong>{{session.topic}}</strong><small>One-to-one speaking practice</small></div><button class="secondary" (click)="stopVoiceConversation();session=null;messages=[]">End session</button></header>
 <section class="voice-panel" [class.active]="voiceMode">
 <div class="voice-orb" [class.listening]="voiceListening" [class.speaking]="voiceProcessing"><span>{{voiceListening?'🎙':voiceProcessing?'🔊':'🎧'}}</span></div>
-<div class="voice-copy"><strong>{{voiceMode?'Voice conversation is on':'Want to practise speaking?'}}</strong><p>{{voiceMode?(interimTranscript||voiceStatus):'Start voice mode once. Speak naturally; the AI will listen, answer aloud, then listen for your next turn.'}}</p></div>
+<div class="voice-copy"><strong>{{voiceMode?'Voice conversation is on':'Want to practise speaking?'}}</strong><p>{{voiceMode?voiceStatus:'Start voice mode once. Speak naturally; the AI will listen, answer aloud, then listen for your next turn.'}}</p></div>
 <button *ngIf="!voiceMode" class="voice-start" [disabled]="!connected||loading||!voiceSupported" (click)="startVoiceConversation()">{{voiceSupported ? '🎙 Start voice conversation' : 'Voice mode unavailable in this browser'}}</button>
 <button *ngIf="voiceMode" class="voice-stop" (click)="stopVoiceConversation()">■ Stop voice</button>
 </section>
+<div class="live-transcript" *ngIf="voiceMode">
+<strong>Live transcript · What you said</strong>
+<p>{{interimTranscript || 'Đang chờ bạn nói…'}}</p>
+<small>Văn bản được cập nhật khi trình duyệt nhận diện giọng nói; nội dung sẽ được gửi cho AI khi bạn ngừng nói.</small>
+</div>
 <div class="voice-tip" *ngIf="!voiceSupported">Your browser does not support continuous speech recognition. Use Chrome or Edge for voice conversation. You can still use manual recording below.</div>
 <div class="messages" #messageList><article class="message" *ngFor="let message of messages" [class.user]="message.role==='USER'"><div class="avatar">{{message.role==='USER'?'YOU':'AI'}}</div><div class="message-body"><p>{{message.content}}<span class="cursor" *ngIf="message.streaming">▍</span></p>
 <button class="listen-button" *ngIf="message.role==='ASSISTANT'&&!message.streaming" (click)="speak(message.content)">▶ Listen again</button>
