@@ -11,7 +11,7 @@
 <div class="progress"><span [style.width.%]="progress"></span></div>
 <div class="exercise-title"><div><h2>{{mode==='word'?'Listen to one word':mode==='phrase'?'Listen to a phrase':'Listen to the whole sentence'}}</h2><p>{{mode==='word'?'Train your ears to recognize individual words.':mode==='phrase'?'Learn natural word groups instead of isolated words.':'Practice understanding and writing a complete sentence.'}}</p></div><span class="counter">{{unitIndex+1}} / {{units.length}}</span></div>
 <div class="audio-controls"><button class="listen-main" type="button" (click)="playCurrent()">▶ Listen {{mode}}</button><button class="listen-secondary" type="button" (click)="replaySlow()">🐢 Slow</button><button class="listen-secondary" type="button" (click)="playSentence()">Listen full sentence</button></div>
-<div class="unit-context" *ngIf="mode!=='sentence'"><span *ngFor="let unit of units;let i=index" [class.done]="i<unitIndex" [class.active]="i===unitIndex">{{i<unitIndex?unit:(i===unitIndex?'Current '+mode:'•••')}}</span></div>
+<div class="unit-context" *ngIf="mode!=='sentence'"><span *ngFor="let unit of units;let i=index" [class.done]="i<unitIndex" [class.active]="i===unitIndex">{{unitLabel(i)}}</span></div>
 <div class="answer-area" *ngIf="!completed">
 <label for="dictation-answer">{{mode==='sentence'?'Type the sentence you hear':mode==='phrase'?'Type the phrase you hear':'Type the word you hear'}}</label>
 <div class="answer-row"><input id="dictation-answer" [(ngModel)]="answer" (keyup.enter)="checked?nextUnit():check()" [disabled]="checked" [placeholder]="'Your '+mode+'...'" autocomplete="off"><button type="button" class="check-button" [disabled]="!answer.trim()||checked" (click)="check()">Check</button></div>
