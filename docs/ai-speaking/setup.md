@@ -68,7 +68,7 @@ pnpm nx serve web
 # In a separate terminal, run the local Faster-Whisper service
 cd services/ai-service
 python -m venv .venv
-.venv\Scripts\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 pip install -e ".[dev,whisper]"
 uvicorn listening_lab_ai.main:app --reload --port 8001
 ```
@@ -96,14 +96,14 @@ The seed endpoint only embeds the starter data the first time; subsequent page v
 | POST | /api/v1/speaking/conversations/:id/turn/stream | Stream tutor tokens and receive final feedback |
 | GET | /api/v1/speaking/conversations/:id | Load conversation history |
 
-## 8. Speed and streaming notes
+The root `.env.example` already includes `AI_SERVICE_URL`; add `SPEECH_TRANSCRIPTION_TIMEOUT_MS=120000` if you want to override the voice request timeout.\n\n## 8. Speed and streaming notes
 
 - The API keeps the chat and embedding models loaded for 30 minutes.
 - Tutor context is limited to 2048 tokens, output to 160 tokens and recent history to eight messages.
 - Responses stream token-by-token after retrieval completes. The first request after starting Ollama can still be slower while the model loads.
 - Actual speed depends on CPU, RAM, GPU/VRAM and other programs using the machine. A smaller model is faster but may give weaker corrections.
 
-## 9. Dictation
+## 9. Conversation history\n\nThe Speaking page lists up to 30 recent sessions. Choose **Resume** to load the saved messages and continue the same conversation. The initial tutor greeting is saved in the database.\n\n## 10. Dictation
 
 Open http://localhost:4200/dictation. Select A1/A2/B1 and a topic, listen to the sentence and type each word in order. The first version uses browser SpeechSynthesis and a small bundled exercise set.
 
