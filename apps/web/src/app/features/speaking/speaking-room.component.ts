@@ -81,8 +81,8 @@ export class SpeakingRoomComponent implements OnInit,OnDestroy {
    const result=await this.api.sendTurnStream(this.session.id,text.trim(),token=>{raw+=token;live.content=this.extractReplyPreview(raw)||'Thinking...';});
    live.content=result.feedback.reply;live.feedback=result.feedback;live.streaming=false;
    this.history=await firstValueFrom(this.api.listSessions());
-   this.speak(result.feedback.reply,fromVoice);
-   if(fromVoice)this.voiceStatus='AI is speaking...';
+   this.speak(result.feedback.reply,fromVoice&&this.voiceMode);
+   if(fromVoice&&this.voiceMode)this.voiceStatus='AI is speaking...';
   }catch(e){this.messages=this.messages.filter(m=>m!==live);this.error=this.errorMessage(e);this.draft=text;if(fromVoice){this.voiceProcessing=false;this.voiceStatus='Could not get a response. Listening again...';this.scheduleRecognitionRestart();}}
   finally{this.loading=false;if(!fromVoice&&this.voiceMode)this.scheduleRecognitionRestart();}
  }
