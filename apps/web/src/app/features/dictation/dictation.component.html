@@ -16,7 +16,7 @@
 <label for="dictation-answer">{{mode==='sentence'?'Type the sentence you hear':mode==='phrase'?'Type the phrase you hear':'Type the word you hear'}}</label>
 <div class="answer-row"><input id="dictation-answer" [(ngModel)]="answer" (keyup.enter)="checked?nextUnit():check()" [disabled]="checked" [placeholder]="'Your '+mode+'...'" autocomplete="off"><button type="button" class="check-button" [disabled]="!answer.trim()||checked" (click)="check()">Check</button></div>
 <div class="result" *ngIf="checked" [class.correct]="isCorrect()"><div><strong>{{isCorrect()?'Correct!':'Not quite — keep learning'}}</strong><span>Expected: <b>{{currentUnit}}</b></span></div><button type="button" (click)="revealTranslation()">Why / meaning</button></div>
-<div class="translation" *ngIf="showTranslation"><strong>Vietnamese meaning</strong><p>{{currentUnit}} → {{current.translation}}</p><small>Full sentence: {{current.sentence}}</small></div>
+<div class="translation" *ngIf="showTranslation"><strong>Meaning of the full sentence</strong><p>{{current.translation}}</p><small>{{current.sentence}}</small></div>
 <button class="primary" type="button" [disabled]="!checked" (click)="nextUnit()">{{unitIndex+1===units.length?'Finish exercise':'Next '+mode}} →</button>
 </div>
 <div class="completion" *ngIf="completed"><span class="success-icon">✓</span><h2>Great work!</h2><p class="original">{{current.sentence}}</p><p class="translation-text">{{current.translation}}</p><div class="completion-actions"><button class="listen-secondary" (click)="playSentence()">▶ Listen again</button><button class="primary" (click)="nextSentence()">{{itemIndex+1===items.length?'Restart practice':'Next exercise'}} →</button></div></div>
