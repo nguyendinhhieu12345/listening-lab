@@ -8,6 +8,8 @@ export interface SpeakingFeedback {
   betterExpression: string | null; vocabulary: string[]; nextQuestion: string;
 }
 export interface SpeakingTurn { message: { id: string; role: string; content: string }; feedback: SpeakingFeedback; }
+export interface SpeakingHistoryItem { id: string; level: string; topic: string; mode: string; createdAt: string; updatedAt: string; messages: Array<{ content: string; role: string }>; }
+export interface SpeakingHistoryDetail extends SpeakingSession { messages: Array<{ id: string; role: string; content: string; feedback?: string | null }>; }
 
 @Injectable({ providedIn: 'root' })
 export class SpeakingApiService {
@@ -16,6 +18,8 @@ export class SpeakingApiService {
     return this.http.get<{ connected: boolean; model: string; embeddingModel: string; chatModelAvailable?: boolean }>('/api/v1/speaking/health');
   }
   seed(): Observable<{ seeded: number }> { return this.http.post<{ seeded: number }>('/api/v1/speaking/knowledge/seed', {}); }
+  listSessions(): Observable<SpeakingHistoryItem[]> { return this.http.get<SpeakingHistoryItem[]>('/api/v1/speaking/conversations'); }
+  getSession(id: string): Observable<SpeakingHistoryDetail> { return this.http.get<SpeakingHistoryDetail>('/api/v1/speaking/conversations/' + id); }
   createSession(level: string, topic: string, mode: string): Observable<SpeakingSession> {
     return this.http.post<SpeakingSession>('/api/v1/speaking/conversations', { level, topic, mode });
   }
