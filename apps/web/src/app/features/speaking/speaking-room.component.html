@@ -16,22 +16,22 @@
     <p class="warning" *ngIf="!connected">Start Ollama and make sure both configured models are downloaded. See docs/ai-speaking/setup.md.</p>
   </section>
   <section class="chat-card" *ngIf="session">
-    <header class="chat-header"><div><span class="level-pill">{{ session.level }}</span><strong>{{ session.topic }}</strong><small>Local AI tutor · Text conversation with read-aloud</small></div><button class="secondary" (click)="session = null">New session</button></header>
+    <header class="chat-header"><div><span class="level-pill">{{ session.level }}</span><strong>{{ session.topic }}</strong><small>Streaming text response · browser read-aloud</small></div><button class="secondary" (click)="session = null">New session</button></header>
     <div class="messages">
       <article class="message" *ngFor="let message of messages" [class.user]="message.role === 'USER'">
         <div class="avatar">{{ message.role === 'USER' ? 'YOU' : 'AI' }}</div>
-        <div class="message-body"><p>{{ message.content }}</p>
-          <button class="listen-button" *ngIf="message.role === 'ASSISTANT'" (click)="speak(message.content)">▶ Listen</button>
+        <div class="message-body"><p>{{ message.content }}<span class="cursor" *ngIf="message.streaming">▍</span></p>
+          <button class="listen-button" *ngIf="message.role === 'ASSISTANT' && !message.streaming && message.feedback" (click)="speak(message.content)">▶ Listen</button>
           <div class="feedback" *ngIf="message.feedback?.correction"><strong>Suggested correction</strong>
             <p class="corrected">{{ message.feedback?.correction }}</p><p *ngIf="message.feedback?.explanationVi">{{ message.feedback?.explanationVi }}</p>
             <p *ngIf="message.feedback?.betterExpression">More natural: {{ message.feedback?.betterExpression }}</p></div>
           <div class="vocabulary" *ngIf="message.feedback?.vocabulary?.length"><span *ngFor="let word of message.feedback?.vocabulary">{{ word }}</span></div>
         </div>
       </article>
-      <div class="thinking" *ngIf="loading">AI is preparing your answer. The first reply may take longer while the model warms up...</div>
+      <div class="thinking" *ngIf="loading && !messages[messages.length - 1]?.streaming">Finding useful examples and starting the answer...</div>
     </div>
     <form class="composer" (ngSubmit)="send()"><textarea name="draft" [(ngModel)]="draft" rows="2" placeholder="Type your answer in English..." [disabled]="loading"></textarea><button class="primary" type="submit" [disabled]="!draft.trim() || loading">Send ↑</button></form>
-    <p class="chat-hint">Use Listen to hear the AI response at a learner-friendly speed.</p>
+    <p class="chat-hint">The answer appears as the local model generates it. The first response can still take longer while the model loads.</p>
   </section>
   <p class="error" *ngIf="error">{{ error }}</p>
 </main>
