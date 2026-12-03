@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { SpeakingApiService, SpeakingFeedback, SpeakingSession } from './speaking-api.service';
 
-interface ChatMessage { role: 'USER' | 'ASSISTANT'; content: string; feedback?: SpeakingFeedback; }
+interface ChatMessage { role: 'USER' | 'ASSISTANT'; content: string; feedback?: SpeakingFeedback; streaming?: boolean; }
 
 @Component({
   selector: 'll-speaking-room', standalone: true, imports: [CommonModule, FormsModule],
@@ -54,13 +54,31 @@ export class SpeakingRoomComponent implements OnInit {
     const text = this.draft.trim();
     if (!text || !this.session || this.loading) return;
     this.draft = ''; this.messages.push({ role: 'USER', content: text });
+    const liveMessage: ChatMessage = { role: 'ASSISTANT', content: '', streaming: true };
+    this.messages.push(liveMessage);
     this.loading = true; this.error = '';
+    let raw = '';
     try {
-      const result = await firstValueFrom(this.api.sendTurn(this.session.id, text));
-      this.messages.push({ role: 'ASSISTANT', content: result.feedback.reply, feedback: result.feedback });
+      const result = await this.api.sendTurnStream(this.session.id, text, token => {
+        raw += token;
+        liveMessage.content = this.extractReplyPreview(raw) || 'AI is writing...';
+      });
+      liveMessage.content = result.feedback.reply;
+      liveMessage.feedback = result.feedback;
+      liveMessage.streaming = false;
       this.speak(result.feedback.reply);
-    } catch (error) { this.error = this.errorMessage(error); this.draft = text; }
-    finally { this.loading = false; }
+    } catch (error) {
+      this.messages = this.messages.filter(message => message !== liveMessage);
+      this.error = this.errorMessage(error); this.draft = text;
+    } finally { this.loading = false; }
+  }
+
+  private extractReplyPreview(raw: string): string {
+    const match = raw.match(/"reply"\s*:\s*"((?:\\.|[^"\\])*)/s);
+    if (!match) return '';
+    const partial = match[1].replace(/\\$/g, '');
+    try { return JSON.parse('"' + partial + '"'); }
+    catch { return partial.replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\\\/g, '\\'); }
   }
 
   speak(text: string) {
