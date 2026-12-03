@@ -5,13 +5,15 @@ interface ChatResponse { message?: { content?: string }; }
 
 @Injectable()
 export class OllamaService {
-  private readonly baseUrl = (process.env.OLLAMA_BASE_URL ?? 'http://localhost:11434').replace(/\/$/, '');
+  private readonly baseUrl = (process.env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434').replace(/\/$/, '');
   private readonly chatModel = process.env.OLLAMA_CHAT_MODEL ?? 'qwen2.5:1.5b';
   private readonly embeddingModel = process.env.OLLAMA_EMBED_MODEL ?? 'nomic-embed-text';
 
   async embed(texts: string[]): Promise<number[][]> {
     if (!texts.length) return [];
-    const response = await this.request<EmbedResponse>('/api/embed', { model: this.embeddingModel, input: texts });
+    const response = await this.request<EmbedResponse>('/api/embed', {
+      model: this.embeddingModel, input: texts, keep_alive: '30m',
+    });
     if (!response.embeddings || response.embeddings.length !== texts.length) {
       throw new ServiceUnavailableException('Ollama returned an invalid embedding response');
     }
@@ -20,8 +22,8 @@ export class OllamaService {
 
   async chat(messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>): Promise<string> {
     const response = await this.request<ChatResponse>('/api/chat', {
-      model: this.chatModel, stream: false, format: 'json', messages,
-      options: { temperature: 0.4, num_ctx: 4096 },
+      model: this.chatModel, stream: false, format: 'json', messages, keep_alive: '30m',
+      options: { temperature: 0.3, num_ctx: 2048, num_predict: 160 },
     });
     const content = response.message?.content;
     if (!content) throw new ServiceUnavailableException('Ollama returned an empty response');
@@ -31,9 +33,17 @@ export class OllamaService {
   async health() {
     try {
       const response = await fetch(this.baseUrl + '/api/tags', { signal: AbortSignal.timeout(5000) });
-      return { connected: response.ok, model: this.chatModel, embeddingModel: this.embeddingModel };
+      const payload = await response.json() as { models?: Array<{ name: string }> };
+      const models = payload.models ?? [];
+      return {
+        connected: response.ok,
+        model: this.chatModel,
+        embeddingModel: this.embeddingModel,
+        chatModelAvailable: models.some(item => item.name === this.chatModel || item.name.startsWith(this.chatModel + ':')),
+        embeddingModelAvailable: models.some(item => item.name === this.embeddingModel || item.name.startsWith(this.embeddingModel + ':')),
+      };
     } catch {
-      return { connected: false, model: this.chatModel, embeddingModel: this.embeddingModel };
+      return { connected: false, model: this.chatModel, embeddingModel: this.embeddingModel, chatModelAvailable: false, embeddingModelAvailable: false };
     }
   }
 
