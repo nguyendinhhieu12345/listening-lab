@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Param, Post, Query, Res } from '@nestjs/common';
 import { ConversationService } from './conversation.service';
 import { KnowledgeInput, KnowledgeService } from './knowledge.service';
 import { OllamaService } from './ollama.service';
@@ -40,5 +40,23 @@ export class SpeakingController {
   sendTurn(@Param('id') id: string, @Body() body: { message?: string }) {
     if (!body.message?.trim()) throw new BadRequestException('message is required');
     return this.conversations.sendTurn(id, body.message);
+  }
+
+  @Post('conversations/:id/turn/stream')
+  async streamTurn(@Param('id') id: string, @Body() body: { message?: string }, @Res() response: any) {
+    if (!body.message?.trim()) throw new BadRequestException('message is required');
+    response.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    response.setHeader('Cache-Control', 'no-cache, no-transform');
+    response.setHeader('Connection', 'keep-alive');
+    response.flushHeaders?.();
+    try {
+      const result = await this.conversations.sendTurn(id, body.message, (token) => {
+        response.write('data: ' + JSON.stringify({ type: 'token', token }) + '\n\n');
+      });
+      response.write('data: ' + JSON.stringify({ type: 'done', result }) + '\n\n');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'AI response failed';
+      response.write('data: ' + JSON.stringify({ type: 'error', message }) + '\n\n');
+    } finally { response.end(); }
   }
 }
