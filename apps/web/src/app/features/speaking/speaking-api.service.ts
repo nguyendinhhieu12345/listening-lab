@@ -15,8 +15,8 @@ export interface SpeakingTurn {
 @Injectable({ providedIn: 'root' })
 export class SpeakingApiService {
   constructor(private readonly http: HttpClient) {}
-  health(): Observable<{ connected: boolean; model: string; embeddingModel: string }> {
-    return this.http.get<{ connected: boolean; model: string; embeddingModel: string }>('/api/v1/speaking/health');
+  health(): Observable<{ connected: boolean; model: string; embeddingModel: string; chatModelAvailable?: boolean }> {
+    return this.http.get<{ connected: boolean; model: string; embeddingModel: string; chatModelAvailable?: boolean }>('/api/v1/speaking/health');
   }
   seed(): Observable<{ seeded: number }> {
     return this.http.post<{ seeded: number }>('/api/v1/speaking/knowledge/seed', {});
@@ -26,5 +26,34 @@ export class SpeakingApiService {
   }
   sendTurn(id: string, message: string): Observable<SpeakingTurn> {
     return this.http.post<SpeakingTurn>('/api/v1/speaking/conversations/' + id + '/turn', { message });
+  }
+
+  async sendTurnStream(id: string, message: string, onToken: (token: string) => void): Promise<SpeakingTurn> {
+    const response = await fetch('/api/v1/speaking/conversations/' + id + '/turn/stream', {
+      method: 'POST', headers: { 'content-type': 'application/json', accept: 'text/event-stream' },
+      body: JSON.stringify({ message }),
+    });
+    if (!response.ok || !response.body) throw new Error('Streaming request failed: HTTP ' + response.status);
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const events = buffer.split('\n\n');
+        buffer = events.pop() ?? '';
+        for (const event of events) {
+          const line = event.split('\n').find(item => item.startsWith('data: '));
+          if (!line) continue;
+          const payload = JSON.parse(line.slice(6)) as { type: string; token?: string; result?: SpeakingTurn; message?: string };
+          if (payload.type === 'token' && payload.token) onToken(payload.token);
+          if (payload.type === 'error') throw new Error(payload.message ?? 'AI response failed');
+          if (payload.type === 'done' && payload.result) return payload.result;
+        }
+      }
+    } finally { reader.releaseLock(); }
+    throw new Error('The AI stream ended before a complete response was received.');
   }
 }
