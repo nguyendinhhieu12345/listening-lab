@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { SpeakingApiService, SpeakingFeedback, SpeakingSession } from './speaking-api.service';
+import { SpeakingApiService, SpeakingFeedback, SpeakingHistoryItem, SpeakingSession } from './speaking-api.service';
 
 interface ChatMessage { role: 'USER' | 'ASSISTANT'; content: string; feedback?: SpeakingFeedback; streaming?: boolean; }
 @Component({
@@ -14,7 +14,7 @@ export class SpeakingRoomComponent implements OnInit, OnDestroy {
   session: SpeakingSession | null = null; messages: ChatMessage[] = [];
   draft = ''; loading = false; connected = false; modelName = ''; error = '';
   seeding = false; knowledgeReady = false; healthMessage = 'Checking local AI...';
-  recording = false; transcribing = false; recordingSeconds = 0;
+  recording = false; transcribing = false; recordingSeconds = 0; history: SpeakingHistoryItem[] = [];
   private recorder?: MediaRecorder; private stream?: MediaStream; private chunks: BlobPart[] = [];
   private recordingTimer?: ReturnType<typeof setInterval>;
   constructor(private readonly api: SpeakingApiService) {}
@@ -24,6 +24,7 @@ export class SpeakingRoomComponent implements OnInit, OnDestroy {
       const health = await firstValueFrom(this.api.health());
       this.connected = health.connected && health.chatModelAvailable !== false;
       this.modelName = health.model;
+      try { this.history = await firstValueFrom(this.api.listSessions()); } catch { this.history = []; }
       this.healthMessage = this.connected ? 'Local AI ready' : 'Ollama or chat model is unavailable';
       if (this.connected) {
         this.seeding = true;
@@ -43,7 +44,21 @@ export class SpeakingRoomComponent implements OnInit, OnDestroy {
     try {
       this.session = await firstValueFrom(this.api.createSession(this.level, this.topic, this.mode));
       const greeting = 'Hello! Let us talk about ' + this.topic.toLowerCase() + '. What do you usually do?';
-      this.messages = [{ role: 'ASSISTANT', content: greeting }]; this.speak(greeting);
+      this.messages = [{ role: 'ASSISTANT', content: greeting }]; this.history = await firstValueFrom(this.api.listSessions()); this.speak(greeting);
+    } catch (error) { this.error = this.errorMessage(error); }
+    finally { this.loading = false; }
+  }
+  async openSession(id: string) {
+    this.error = ''; this.loading = true;
+    try {
+      const saved = await firstValueFrom(this.api.getSession(id));
+      this.session = { id: saved.id, level: saved.level, topic: saved.topic, mode: saved.mode };
+      this.level = saved.level; this.topic = saved.topic; this.mode = saved.mode;
+      this.messages = saved.messages.map(item => {
+        let feedback: SpeakingFeedback | undefined;
+        if (item.feedback) { try { feedback = JSON.parse(item.feedback) as SpeakingFeedback; } catch { feedback = undefined; } }
+        return { role: item.role as 'USER' | 'ASSISTANT', content: item.content, feedback };
+      });
     } catch (error) { this.error = this.errorMessage(error); }
     finally { this.loading = false; }
   }
@@ -96,7 +111,7 @@ export class SpeakingRoomComponent implements OnInit, OnDestroy {
         raw += token; liveMessage.content = this.extractReplyPreview(raw) || 'AI is writing...';
       });
       liveMessage.content = result.feedback.reply; liveMessage.feedback = result.feedback; liveMessage.streaming = false;
-      this.speak(result.feedback.reply);
+      this.speak(result.feedback.reply); this.history = await firstValueFrom(this.api.listSessions());
     } catch (error) {
       this.messages = this.messages.filter(message => message !== liveMessage);
       this.error = this.errorMessage(error); this.draft = text;
