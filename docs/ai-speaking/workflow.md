@@ -29,7 +29,7 @@
 - Use a short context window and generation limit for short A1/A2 practice turns.
 - Stream Ollama NDJSON chunks through an SSE endpoint so the learner sees the reply while it is generated.
 - Keep retrieval candidate count and conversation history bounded.
-- Do not claim realtime audio: current streaming is text-token streaming only.
+- The speaking workflow now supports push-to-talk audio transcription through the local Faster-Whisper service. AI replies still stream as text and are read aloud with browser SpeechSynthesis; this is not realtime duplex audio.
 
 ## RAG evaluation
 
@@ -41,9 +41,13 @@ Add a unique item to the `ITEMS` array in `dictation.component.ts`. Keep A1 sent
 
 ## Remaining milestones
 
-1. Add microphone capture and Faster-Whisper transcription.
-2. Add speech recognition feedback per sentence and pronunciation/accuracy scoring.
-3. Expand dictation sets and connect them to uploaded lesson transcripts.
-4. Add conversation history/resume and learner progress.
-5. Evaluate retrieval quality and move to pgvector if the corpus becomes large.
-6. Add authentication and rate limiting before public deployment.
+Completed in this milestone: push-to-talk microphone capture, local Faster-Whisper transcription, editable transcript before submission, and existing Ollama/RAG chat flow.
+
+Remaining production milestones:
+1. Add per-user authentication and ownership for sessions and lessons.
+2. Persist and resume sessions from a conversation-history screen; store learner progress.
+3. Add pronunciation/fluency scoring with aligned audio and transcript; do not present Whisper transcription as pronunciation scoring.
+4. Expand dictation sets and connect them to uploaded lesson transcripts.
+5. Build a repeatable RAG evaluation dataset, improve chunking/ranking and add citations to retrieved learning notes.
+6. Move to pgvector when corpus size and query latency justify it.
+7. Add rate limits, quotas, privacy controls and deployment hardening before public access.
