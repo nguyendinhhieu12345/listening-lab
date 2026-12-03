@@ -25,8 +25,12 @@ export class KnowledgeService {
   constructor(private readonly prisma: PrismaService, private readonly ollama: OllamaService) {}
 
   async seed() {
+    const existing = await this.prisma.knowledgeChunk.count({ where: { source: 'listening-lab-starter' } });
+    if (existing >= starter.length) {
+      return { seeded: 0, totalStarterItems: starter.length, alreadySeeded: true };
+    }
     const result = await this.ingest(starter, 'listening-lab-starter');
-    return { seeded: result.upserted, totalStarterItems: starter.length };
+    return { seeded: result.upserted, totalStarterItems: starter.length, alreadySeeded: false };
   }
 
   async ingest(documents: KnowledgeInput[], sourcePrefix = 'manual') {
