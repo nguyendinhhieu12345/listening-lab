@@ -108,11 +108,11 @@ The root `.env.example` already includes `AI_SERVICE_URL`; add `SPEECH_TRANSCRIP
 
 ## 9. Conversation history
 
-The Speaking page lists up to 30 recent sessions. Choose **Resume** to load the saved messages and continue the same conversation. The initial tutor greeting is saved in the database.
+The Speaking page lists up to 30 recent sessions. Choose **Resume** to load the saved messages and continue the same conversation. The initial tutor greeting is saved in the database. Voice conversation uses browser speech recognition and speech synthesis; the Faster-Whisper upload route remains the manual fallback.
 
 ## 10. Dictation
 
-Open http://localhost:4200/dictation. Select A1/A2/B1 and a topic, listen to the sentence and type each word in order. The first version uses browser SpeechSynthesis and a small bundled exercise set.
+Open http://localhost:4200/dictation. Select a CEFR level (A1–C1), topic and practice mode: individual words, useful phrases or complete sentences. Listen to the current unit, replay it slowly or play the full sentence. Correct completion reveals the Vietnamese meaning of the full sentence.
 
 ## Troubleshooting
 
@@ -125,7 +125,7 @@ Open http://localhost:4200/dictation. Select A1/A2/B1 and a topic, listen to the
 
 ## Microphone practice
 
-Open AI Speaking, start a session, choose **Speak**, allow microphone access, then stop recording. The browser uploads a short WebM/MP4 recording to the NestJS API, which forwards it to the local Faster-Whisper service. The recognized text is inserted into the composer so you can review and edit it before sending to Ollama. Recordings are limited to 60 seconds in the UI and 25 MB at the API. This is push-to-talk, not live duplex voice.
+Open AI Speaking, start a session, then choose **Start voice conversation**. Allow microphone and speech recognition permissions. In supported Chrome/Edge versions, interim speech text appears while you talk. When you finish a turn, the recognized text is sent to Ollama; the tutor streams a response, reads it aloud, and automatically listens for your next turn. Press **Stop voice** to end the loop. This is turn-based voice interaction, not full-duplex audio streaming. Browser speech recognition may use the browser vendor's cloud speech service; it is not guaranteed to run locally.\n\nIf browser speech recognition is unavailable, use **Record then transcribe**. This fallback records up to 60 seconds and sends the audio to the local Faster-Whisper service. Review the recognized text before sending it to the tutor.
 
 The default transcription model is `small` on CPU with int8 in the AI service. The first transcription may download/load model weights and take time. Set `WHISPER_MODEL`, `WHISPER_DEVICE` and `WHISPER_COMPUTE_TYPE` in the AI service environment to tune it.
 
