@@ -17,13 +17,17 @@ const ITEMS: DictationItem[] = [
  {id:'b1-work-1',level:'B1',topic:'Work',sentence:'I prefer working in a team because we can share ideas.',translation:'Tôi thích làm việc theo nhóm hơn vì chúng tôi có thể chia sẻ ý tưởng.',phrases:['I prefer working in a team','because','we can share ideas']},
  {id:'b1-travel-1',level:'B1',topic:'Travel',sentence:'Although the journey was tiring, we enjoyed the experience.',translation:'Mặc dù chuyến đi khá mệt, chúng tôi vẫn tận hưởng trải nghiệm đó.',phrases:['Although the journey was tiring','we enjoyed','the experience']},
  {id:'b1-tech-2',level:'B1',topic:'Technology',sentence:'Learning a new skill takes time and regular practice.',translation:'Học một kỹ năng mới cần thời gian và sự luyện tập thường xuyên.',phrases:['Learning a new skill','takes time','and regular practice']},
+ {id:'b2-work-1',level:'B2',topic:'Work',sentence:'Clear communication helps teams solve problems more efficiently.',translation:'Giao tiếp rõ ràng giúp các nhóm giải quyết vấn đề hiệu quả hơn.',phrases:['Clear communication','helps teams','solve problems','more efficiently']},
+ {id:'b2-tech-1',level:'B2',topic:'Technology',sentence:'Artificial intelligence is reshaping the way businesses operate.',translation:'Trí tuệ nhân tạo đang định hình lại cách doanh nghiệp vận hành.',phrases:['Artificial intelligence','is reshaping','the way businesses operate']},
+ {id:'c1-work-1',level:'C1',topic:'Work',sentence:'Prioritizing tasks effectively requires a realistic understanding of available resources.',translation:'Ưu tiên công việc hiệu quả đòi hỏi sự hiểu biết thực tế về các nguồn lực hiện có.',phrases:['Prioritizing tasks effectively','requires a realistic understanding','of available resources']},
+ {id:'c1-tech-1',level:'C1',topic:'Technology',sentence:'Despite rapid innovation, accessibility remains a significant challenge for many users.',translation:'Mặc dù đổi mới diễn ra nhanh chóng, khả năng tiếp cận vẫn là thách thức đáng kể đối với nhiều người dùng.',phrases:['Despite rapid innovation','accessibility remains','a significant challenge','for many users']},
 ];
 
 @Component({selector:'ll-dictation',standalone:true,imports:[CommonModule,FormsModule],templateUrl:'./dictation.component.html',styleUrl:'./dictation.component.css'})
 export class DictationComponent {
  level='A1'; topic='Daily Life'; mode:PracticeMode='word'; itemIndex=0; unitIndex=0;
  answer=''; checked=false; completed=false; correctCount=0; totalChecked=0; showTranslation=false; showHint=false;
- readonly levels=['A1','A2','B1'];
+ readonly levels=['A1','A2','B1','B2','C1'];
  get topics():string[]{return [...new Set(ITEMS.filter(x=>x.level===this.level).map(x=>x.topic))];}
  get items():DictationItem[]{return ITEMS.filter(x=>x.level===this.level&&x.topic===this.topic);}
  get current():DictationItem|undefined{return this.items[this.itemIndex];}
@@ -31,7 +35,7 @@ export class DictationComponent {
  get units():string[]{if(!this.current)return[];if(this.mode==='sentence')return[this.current.sentence];if(this.mode==='phrase')return this.current.phrases;return this.words.filter(x=>/[A-Za-z0-9']/.test(x));}
  get currentUnit():string{return this.units[this.unitIndex]??'';}
  unitLabel(index:number):string{return index<this.unitIndex?this.units[index]??'':index===this.unitIndex?'Current '+this.mode:'•••';}
- get progress():number{return this.units.length?Math.round(this.unitIndex/this.units.length*100):0;}
+ get progress():number{return this.completed?100:this.units.length?Math.round(this.unitIndex/this.units.length*100):0;}
  get accuracy():number{return this.totalChecked?Math.round(this.correctCount/this.totalChecked*100):0;}
  changeSettings(){if(!this.topics.includes(this.topic))this.topic=this.topics[0]??'';this.reset();}
  setMode(mode:PracticeMode){this.mode=mode;this.reset();}
