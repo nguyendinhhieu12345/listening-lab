@@ -6,4 +6,4 @@ python -m venv .venv
 pip install -e ".[dev,whisper]"
 uvicorn listening_lab_ai.main:app --reload --port 8001
 ```
-Health: `GET /health`. Transcription route intentionally returns 501 until storage and model lifecycle are configured. Install FFmpeg for local audio processing.
+Health: `GET /health`. The `POST /v1/transcriptions` route accepts multipart audio and returns timestamped transcript segments. The model is loaded lazily on the first request and kept in the AI service process. Install FFmpeg for local audio processing.
