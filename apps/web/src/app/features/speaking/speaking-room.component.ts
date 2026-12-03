@@ -15,14 +15,28 @@ export class SpeakingRoomComponent implements OnInit {
   session: SpeakingSession | null = null;
   messages: ChatMessage[] = [];
   draft = ''; loading = false; connected = false; modelName = ''; error = '';
+  seeding = false; knowledgeReady = false; healthMessage = 'Checking local AI...';
   constructor(private readonly api: SpeakingApiService) {}
 
   async ngOnInit() {
     try {
       const health = await firstValueFrom(this.api.health());
-      this.connected = health.connected; this.modelName = health.model;
-      if (this.connected) await firstValueFrom(this.api.seed());
-    } catch { this.connected = false; }
+      this.connected = health.connected && health.chatModelAvailable !== false;
+      this.modelName = health.model;
+      this.healthMessage = this.connected ? 'Local AI ready' : 'Ollama or chat model is unavailable';
+      if (this.connected) {
+        this.seeding = true;
+        try {
+          await firstValueFrom(this.api.seed());
+          this.knowledgeReady = true;
+        } catch (error) {
+          this.error = 'AI is online, but RAG seed failed: ' + this.errorMessage(error);
+        } finally { this.seeding = false; }
+      }
+    } catch (error) {
+      this.connected = false; this.healthMessage = 'Cannot reach local AI';
+      this.error = this.errorMessage(error);
+    }
   }
 
   async start() {
