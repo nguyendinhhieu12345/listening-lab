@@ -8,6 +8,20 @@
     <p class="exercise-hint">1. Nghe mẫu · 2. Đọc lại câu này · 3. Nhận diện giọng nói và so khớp văn bản.</p>
     <div class="shadow-target">{{ shadowSegment.text }}</div>
     <button type="button" class="listen-button" (click)="playSentence.emit(exerciseIndex())">▶ Listen to this sentence</button>
+    <div class="video-practice">
+      <div class="video-heading"><strong>Record your shadowing</strong><span class="muted">Quay video kèm âm thanh để xem lại cách bạn đọc</span></div>
+      @if (videoRecording()) {
+        <div class="recording-indicator">● Đang quay video</div>
+        <button type="button" class="primary-button recording-button" (click)="stopVideoRecording()">■ Stop video</button>
+      } @else {
+        <button type="button" class="primary-button" (click)="startVideoRecording()">🎥 Record video</button>
+      }
+      @if (videoError()) { <p class="practice-feedback">{{ videoError() }}</p> }
+      @if (videoUrl(); as recordedVideo) {
+        <video class="shadow-video" [src]="recordedVideo" controls playsinline></video>
+        <p class="muted">Video được giữ tạm trong trang này; tải lại trang sẽ xóa bản ghi.</p>
+      }
+    </div>
     @if (!isRecognizing()) {
       <button type="button" class="primary-button" (click)="startShadowRecognition()">🎙 Record & score this sentence</button>
     } @else {

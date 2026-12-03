@@ -74,3 +74,45 @@ model Recording {
   lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   @@index([lessonId, createdAt])
 }
+
+enum ConversationRole {
+  USER
+  ASSISTANT
+}
+
+model KnowledgeChunk {
+  id String @id @default(cuid())
+  sourceKey String @unique
+  title String
+  content String @db.Text
+  level String
+  topic String
+  category String @default("general")
+  source String @default("manual")
+  chunkIndex Int @default(0)
+  embedding String @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([level, topic])
+}
+
+model ConversationSession {
+  id String @id @default(cuid())
+  level String
+  topic String
+  mode String @default("teacher")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  messages ConversationMessage[]
+}
+
+model ConversationMessage {
+  id String @id @default(cuid())
+  sessionId String
+  role ConversationRole
+  content String @db.Text
+  feedback String? @db.Text
+  createdAt DateTime @default(now())
+  session ConversationSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  @@index([sessionId, createdAt])
+}

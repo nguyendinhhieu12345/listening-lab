@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output, signal } from '@angular/core';
+import { Component, EventEmitter, Input, Output, OnDestroy, signal } from '@angular/core';
 import { TranscriptSegment } from './lessons-api.service';
 
 interface RecognitionResult { transcript: string; }
@@ -19,7 +19,7 @@ interface RecognitionLike {
   templateUrl: './shadowing-practice.component.html',
   styleUrls: ['./shadowing-practice.component.css'],
 })
-export class ShadowingPracticeComponent {
+export class ShadowingPracticeComponent implements OnDestroy {
   @Input() segments: TranscriptSegment[] = [];
   @Input() language = 'en';
   @Output() playSentence = new EventEmitter<number>();
@@ -28,7 +28,67 @@ export class ShadowingPracticeComponent {
   readonly shadowScore = signal<number | null>(null);
   readonly shadowFeedback = signal('');
   readonly isRecognizing = signal(false);
+  readonly videoRecording = signal(false);
+  readonly videoUrl = signal<string | null>(null);
+  readonly videoError = signal('');
+  private videoRecorder: MediaRecorder | null = null;
+  private videoStream: MediaStream | null = null;
+  private videoChunks: BlobPart[] = [];
   private speechRecognition: RecognitionLike | null = null;
+
+  ngOnDestroy(): void {
+    this.stopShadowRecognition();
+    this.stopVideoRecording();
+    const url = this.videoUrl();
+    if (url) URL.revokeObjectURL(url);
+  }
+
+  async startVideoRecording(): Promise<void> {
+    this.videoError.set('');
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      this.videoError.set('Trình duyệt không hỗ trợ quay video. Hãy dùng Chrome hoặc Edge.');
+      return;
+    }
+    try {
+      this.videoStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: { echoCancellation: true, noiseSuppression: true },
+      });
+      const mimeType = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+        .find(type => MediaRecorder.isTypeSupported(type));
+      this.videoRecorder = new MediaRecorder(this.videoStream, mimeType ? { mimeType } : undefined);
+      this.videoChunks = [];
+      this.videoRecorder.ondataavailable = event => {
+        if (event.data.size) this.videoChunks.push(event.data);
+      };
+      this.videoRecorder.onstop = () => {
+        const blob = new Blob(this.videoChunks, { type: this.videoRecorder?.mimeType || 'video/webm' });
+        this.stopVideoTracks();
+        if (!blob.size) {
+          this.videoError.set('Không có dữ liệu video. Hãy thử quay lại.');
+          return;
+        }
+        const previous = this.videoUrl();
+        if (previous) URL.revokeObjectURL(previous);
+        this.videoUrl.set(URL.createObjectURL(blob));
+      };
+      this.videoRecorder.start(250);
+      this.videoRecording.set(true);
+    } catch {
+      this.stopVideoTracks();
+      this.videoError.set('Không thể truy cập camera/microphone. Hãy cấp quyền camera và microphone cho trình duyệt.');
+    }
+  }
+
+  stopVideoRecording(): void {
+    if (this.videoRecorder?.state === 'recording') this.videoRecorder.stop();
+    this.videoRecording.set(false);
+  }
+
+  private stopVideoTracks(): void {
+    this.videoStream?.getTracks().forEach(track => track.stop());
+    this.videoStream = null;
+  }
 
   async startShadowRecognition(): Promise<void> {
     const speechWindow = window as unknown as {

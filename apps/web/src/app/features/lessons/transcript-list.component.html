@@ -3,7 +3,7 @@
     <li [class.current]="activeIndex === i" (click)="sentenceSelected.emit(i)" tabindex="0" (keydown.enter)="sentenceSelected.emit(i)">
       <time>{{ formatTime(segment.startMs) }}</time>
       <p>
-        @if (segment.words?.length) {
+        @if (segment.words.length) {
           @for (word of segment.words; track $index; let wi = $index) {
             <button type="button" class="transcript-word" [class.word-active]="activeIndex === i && activeWordIndex === wi" (click)="$event.stopPropagation(); wordSelected.emit(word.startMs)">{{ word.text }} </button>
           }
