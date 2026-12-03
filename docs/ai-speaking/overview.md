@@ -2,65 +2,52 @@
 
 ## Goal
 
-Build a local-first English conversation tutor for Listening Lab. The first milestone supports CEFR level and topic selection, turn-based text conversation, RAG retrieval, correction feedback, conversation persistence and browser text-to-speech. It is not a realtime audio-to-audio assistant yet.
+Build a local-first English tutor with CEFR/topic-aware conversation, correction feedback, Vietnamese explanations, RAG knowledge and dictation practice. Current conversation requests are HTTP request/response (not token-streaming or realtime voice). Browser SpeechSynthesis reads the assistant response after it is generated.
 
 ## Architecture
 
 ```text
-Angular Speaking Room
-       | HTTP /api/v1/speaking
-       v
-NestJS SpeakingModule
-       |                         \
-       v                          v
-ConversationService          KnowledgeService
-       |                          |
-       |                          +-- Ollama /api/embed
-       |                          +-- PostgreSQL KnowledgeChunk
-       |
-       +-- Retrieve top chunks filtered by CEFR + topic
-       +-- Build tutor prompt + recent conversation history
-       +-- Ollama /api/chat
-       +-- Persist user/assistant messages and feedback
-       v
-Angular renders correction; browser SpeechSynthesis reads AI response
+Angular Speaking Room -> NestJS SpeakingModule -> ConversationService
+                                               -> KnowledgeService -> Ollama embeddings + PostgreSQL
+                                               -> Ollama chat model -> persisted feedback
+Angular Dictation page -> bundled CEFR/topic exercises -> browser SpeechSynthesis
 ```
 
-## Main components
+## RAG workflow
 
-- OllamaService: one provider boundary for local embeddings and chat generation.
-- KnowledgeService: starter knowledge seeding, document chunking, embedding persistence and cosine retrieval.
-- ConversationService: session lifecycle, retrieval-augmented prompt construction and feedback persistence.
-- SpeakingController: health, knowledge ingestion/search and conversation endpoints.
-- Angular SpeakingRoomComponent: setup, chat transcript, correction panel and read-aloud control.
+1. Seed documents are split into chunks and embedded by `nomic-embed-text`.
+2. PostgreSQL stores content, CEFR level, topic and the serialized embedding.
+3. Each conversation turn embeds the learner query, filters candidates by level/topic and ranks up to 500 candidates using cosine similarity.
+4. The top five chunks are inserted into the tutor prompt.
+5. The API stores the learner message, assistant reply and feedback metadata.
 
-## Retrieval workflow
-
-1. A knowledge document is split into chunks of up to roughly 900 characters.
-2. Ollama's embedding model converts each chunk into a numeric vector.
-3. PostgreSQL stores content and serialized embedding with CEFR level, topic, category and source metadata.
-4. For each learner turn, the query is embedded.
-5. Candidate chunks are filtered by the session level and topic.
-6. The API computes cosine similarity and selects up to five chunks.
-7. Selected notes are added to the tutor system prompt.
-
-The initial implementation stores vectors as JSON text and ranks at most 500 candidates in application memory. This avoids introducing pgvector during the first milestone. Move to pgvector when the knowledge base grows.
+The current MVP stores vectors as JSON text and ranks candidates in application memory. Evaluate retrieval with fixed A1/A2 prompts before considering pgvector.
 
 ## Conversation workflow
 
-1. The learner chooses level, topic and practice mode.
-2. The API creates a conversation session.
-3. The learner submits a text turn.
-4. The API retrieves relevant knowledge and recent chat history.
-5. Ollama returns structured JSON: reply, correction, Vietnamese explanation, better expression, vocabulary and next question.
-6. The API stores both the learner turn and tutor response.
-7. Angular displays feedback and can read the response using browser speech synthesis.
+1. Select CEFR level, topic and practice style.
+2. Create a persisted conversation session.
+3. Send a learner text turn.
+4. Retrieve matching knowledge and recent conversation history.
+5. Ollama returns JSON containing reply, correction, Vietnamese explanation, better expression, vocabulary and a follow-up question.
+6. Persist the turn and render feedback in Angular.
+
+## Latency controls
+
+- Keep the chat and embedding models loaded for 30 minutes to reduce repeated cold starts.
+- Limit generation context to 2048 tokens and response length to 160 tokens for this short-turn tutor.
+- Keep answers short and ask one follow-up question.
+- The first request after starting Ollama can still be slower while the model is loaded into RAM/VRAM.
+- Current endpoint still waits for the complete JSON response. Token streaming is a separate next milestone; these settings improve average latency but do not make output realtime.
+
+## Dictation workflow
+
+The Dictation page supports word-by-word typing exercises grouped by A1/A2/B1 and topic. It uses browser SpeechSynthesis for sentence and current-word playback. The initial exercise set is bundled in `apps/web/src/app/features/dictation/dictation.component.ts`.
 
 ## Current limitations
 
-- Turn-based text input, not microphone streaming.
-- Browser SpeechSynthesis is used for playback; voice availability depends on OS/browser.
-- Ollama must be running locally and both configured models must be downloaded.
-- No authentication or per-user ownership yet. Keep the service on localhost.
-- Cosine search is an MVP implementation, not a replacement for an indexed vector database at scale.
-- LLM feedback can be wrong; it is learning assistance, not a formal proficiency assessment.
+- Speaking is text-turn based; microphone input and audio-to-audio realtime conversation are not implemented yet.
+- Dictation is a small starter dataset, not yet generated from the learner's uploaded MP3 lessons.
+- Browser voices depend on the OS and browser.
+- Keep the API local until authentication and rate limiting are implemented.
+- LLM feedback and speech synthesis are learning aids, not formal assessments.
