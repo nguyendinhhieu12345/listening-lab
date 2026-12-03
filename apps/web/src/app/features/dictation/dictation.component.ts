@@ -24,17 +24,20 @@ export class DictationComponent {
   level = 'A1'; topic = 'Daily Life'; itemIndex = 0; wordIndex = 0;
   answer = ''; checked = false; completed = false; correctCount = 0; totalChecked = 0;
   readonly levels = ['A1', 'A2', 'B1'];
-  readonly topics = ['Daily Life', 'Hobbies', 'Food', 'Work', 'Travel', 'Technology'];
+  get topics(): string[] { return [...new Set(ITEMS.filter(item => item.level === this.level).map(item => item.topic))]; }
   get items(): DictationItem[] { return ITEMS.filter(item => item.level === this.level && item.topic === this.topic); }
   get current(): DictationItem | undefined { return this.items[this.itemIndex]; }
-  get words(): string[] { return this.current?.sentence.match(/[A-Za-z0-9']+|[^\sA-Za-z0-9']/g) ?? []; }
+  get words(): string[] { return this.current?.sentence.match(/[A-Za-z0-9']+/g) ?? []; }
   get currentWord(): string { return this.words[this.wordIndex] ?? ''; }
   get progress(): number { return this.words.length ? Math.round(this.wordIndex / this.words.length * 100) : 0; }
 
-  changeSettings(): void { this.reset(); }
+  changeSettings(): void {
+    if (!this.topics.includes(this.topic)) this.topic = this.topics[0] ?? '';
+    this.reset();
+  }
   reset(): void { this.itemIndex = 0; this.wordIndex = 0; this.answer = ''; this.checked = false; this.completed = false; this.correctCount = 0; this.totalChecked = 0; }
   playSentence(): void { this.play(this.current?.sentence ?? ''); }
-  playCurrentWord(): void { this.play(this.currentWord.replace(/[^A-Za-z0-9']/g, '')); }
+  playCurrentWord(): void { this.play(this.currentWord); }
   private play(text: string): void {
     if (!text || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
@@ -44,11 +47,12 @@ export class DictationComponent {
   }
   check(): void {
     if (!this.answer.trim() || this.checked || this.completed) return;
-    const expected = this.currentWord.toLowerCase().replace(/[^a-z0-9']/g, '');
+    const expected = this.currentWord.toLowerCase();
     const actual = this.answer.trim().toLowerCase().replace(/[^a-z0-9']/g, '');
     this.checked = true; this.totalChecked++;
     if (actual === expected) this.correctCount++;
   }
+  isCorrect(): boolean { return this.answer.trim().toLowerCase().replace(/[^a-z0-9']/g, '') === this.currentWord.toLowerCase(); }
   nextWord(): void {
     if (!this.checked) return;
     if (this.wordIndex + 1 >= this.words.length) { this.completed = true; return; }
