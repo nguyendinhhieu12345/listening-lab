@@ -33,6 +33,7 @@ export class SpeakingController {
   searchKnowledge(@Query('q') query: string, @Query('level') level = 'A1', @Query('topic') topic?: string) {
     return this.knowledge.search(query, level, topic);
   }
+  @Get('conversations') listConversations() { return this.conversations.listSessions(); }
   @Post('conversations')
   createConversation(@Body() body: { level?: string; topic?: string; mode?: string }) { return this.conversations.createSession(body); }
   @Get('conversations/:id') getConversation(@Param('id') id: string) { return this.conversations.getSession(id); }
