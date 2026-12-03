@@ -40,7 +40,7 @@ export class DictationComponent {
  replaySlow(){this.play(this.currentUnit,Math.max(.58,this.rate-.18));}
  private get rate(){return this.level==='A1'?.78:this.level==='A2'?.88:.96;}
  private play(text:string,rate=this.rate){if(!text||typeof window==='undefined'||!('speechSynthesis'in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=rate;window.speechSynthesis.speak(u);}
- check(){if(!this.answer.trim()||this.checked||this.completed)return;const norm=(v:string)=>v.toLowerCase().replace(/[^a-z0-9']/g,'').trim();this.checked=true;this.totalChecked++;if(norm(this.answer)===norm(this.currentUnit))this.correctCount++;}
+ check(){if(!this.answer.trim()||this.checked||this.completed)return;const norm=(v:string)=>v.toLowerCase().replace(/[^a-z0-9']/g,'').trim();this.checked=true;this.totalChecked++;if(norm(this.answer)===norm(this.currentUnit)){this.correctCount++;if(this.mode==='sentence'||this.unitIndex+1===this.units.length)this.showTranslation=true;}}
  isCorrect(){const norm=(v:string)=>v.toLowerCase().replace(/[^a-z0-9']/g,'').trim();return norm(this.answer)===norm(this.currentUnit);}
  revealTranslation(){this.showTranslation=true;}
  nextUnit(){if(!this.checked)return;if(this.unitIndex+1>=this.units.length){this.completed=true;this.showTranslation=true;return;}this.unitIndex++;this.answer='';this.checked=false;this.showHint=false;}
