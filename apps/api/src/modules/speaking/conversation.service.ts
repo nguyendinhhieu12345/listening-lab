@@ -18,9 +18,7 @@ export class ConversationService {
 
   async createSession(input: { level?: string; topic?: string; mode?: string }) {
     const level = (input.level ?? 'A1').toUpperCase();
-    if (!['A1', 'A2', 'B1', 'B2', 'C1'].includes(level)) {
-      throw new BadRequestException('level must be A1, A2, B1, B2 or C1');
-    }
+    if (!['A1', 'A2', 'B1', 'B2', 'C1'].includes(level)) throw new BadRequestException('level must be A1, A2, B1, B2 or C1');
     return this.prisma.conversationSession.create({
       data: { level, topic: input.topic?.trim() || 'Daily Life', mode: input.mode ?? 'teacher' },
       select: { id: true, level: true, topic: true, mode: true, createdAt: true },
@@ -35,31 +33,27 @@ export class ConversationService {
     return session;
   }
 
-  async sendTurn(sessionId: string, userText: string) {
+  async sendTurn(sessionId: string, userText: string, onToken?: (token: string) => void) {
     const text = userText?.trim();
     if (!text || text.length > 3000) throw new BadRequestException('message must contain 1 to 3000 characters');
     const session = await this.getSession(sessionId);
-    const history = session.messages.slice(-10);
-    const references = await this.knowledge.search(text, session.level, session.topic, 5);
+    const history = session.messages.slice(-8);
+    const references = await this.knowledge.search(text, session.level, session.topic, 3);
     await this.prisma.conversationMessage.create({ data: { sessionId, role: 'USER', content: text } });
 
     const notes = references.map((item, index) =>
-      '[' + (index + 1) + '] [' + item.level + ' | ' + item.topic + ' | ' + item.category + '] ' + item.content,
+      '[' + (index + 1) + '] [' + item.level + ' | ' + item.topic + '] ' + item.content.slice(0, 500),
     ).join('\n');
     const systemPrompt = [
-      'You are a kind, patient English conversation tutor for a Vietnamese learner.',
-      'Learner CEFR level: ' + session.level + '. Topic: ' + session.topic + '. Mode: ' + session.mode + '.',
-      'Use English for conversation and keep vocabulary and sentence complexity appropriate to the CEFR level.',
-      'For A1/A2, use short sentences, one question at a time, and encourage the learner.',
-      'Correct only meaningful errors. If the sentence is correct, do not invent a correction.',
-      'Explain corrections briefly in Vietnamese. Do not overwhelm the learner.',
-      'Use retrieved notes as guidance, not text to copy blindly.',
-      'Return ONLY valid JSON with keys reply (string), correction (string or null), explanationVi (string or null), betterExpression (string or null), vocabulary (array of strings), nextQuestion (string).',
-      'If the learner sentence is correct, set correction, explanationVi and betterExpression to null.',
-      'reply should respond naturally to the meaning of the learner message. nextQuestion must be one simple follow-up question.',
-      'Retrieved learning notes:\n' + (notes || 'No matching notes were found.'),
-    ].join('\n\n');
-
+      'You are a patient English tutor for a Vietnamese learner.',
+      'Level: ' + session.level + '. Topic: ' + session.topic + '. Mode: ' + session.mode + '.',
+      'Use level-appropriate English. For A1/A2 use short sentences and ask only one simple question.',
+      'Correct meaningful learner errors and explain briefly in Vietnamese. Do not invent errors.',
+      'Return ONLY valid compact JSON with keys reply, correction, explanationVi, betterExpression, vocabulary, nextQuestion.',
+      'If there is no error, set correction, explanationVi and betterExpression to null. Limit vocabulary to 3 items.',
+      'reply should answer naturally and nextQuestion should be one short follow-up.',
+      'Relevant study notes:\n' + (notes || 'No matching notes.'),
+    ].join('\n');
     const raw = await this.ollama.chat([
       { role: 'system', content: systemPrompt },
       ...history.map(message => ({
@@ -67,7 +61,7 @@ export class ConversationService {
         content: message.content,
       })),
       { role: 'user', content: text },
-    ]);
+    ], onToken);
     const feedback = this.parseReply(raw);
     const saved = await this.prisma.conversationMessage.create({
       data: {
@@ -90,14 +84,11 @@ export class ConversationService {
         reply: parsed.reply, correction: parsed.correction ?? null,
         explanationVi: parsed.explanationVi ?? null, betterExpression: parsed.betterExpression ?? null,
         vocabulary: Array.isArray(parsed.vocabulary)
-          ? parsed.vocabulary.filter((item): item is string => typeof item === 'string').slice(0, 5) : [],
+          ? parsed.vocabulary.filter((item): item is string => typeof item === 'string').slice(0, 3) : [],
         nextQuestion: typeof parsed.nextQuestion === 'string' ? parsed.nextQuestion : 'Can you tell me more?',
       };
     } catch {
-      return {
-        reply: raw, correction: null, explanationVi: null, betterExpression: null,
-        vocabulary: [], nextQuestion: 'Can you tell me more?',
-      };
+      return { reply: raw, correction: null, explanationVi: null, betterExpression: null, vocabulary: [], nextQuestion: 'Can you tell me more?' };
     }
   }
 }
