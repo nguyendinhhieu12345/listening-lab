@@ -30,6 +30,7 @@ export class DictationComponent {
  get words():string[]{return this.current?.sentence.match(/[A-Za-z0-9']+|[^\sA-Za-z0-9']/g)??[];}
  get units():string[]{if(!this.current)return[];if(this.mode==='sentence')return[this.current.sentence];if(this.mode==='phrase')return this.current.phrases;return this.words.filter(x=>/[A-Za-z0-9']/.test(x));}
  get currentUnit():string{return this.units[this.unitIndex]??'';}
+ unitLabel(index:number):string{return index<this.unitIndex?this.units[index]??'':index===this.unitIndex?'Current '+this.mode:'•••';}
  get progress():number{return this.units.length?Math.round(this.unitIndex/this.units.length*100):0;}
  get accuracy():number{return this.totalChecked?Math.round(this.correctCount/this.totalChecked*100):0;}
  changeSettings(){if(!this.topics.includes(this.topic))this.topic=this.topics[0]??'';this.reset();}
