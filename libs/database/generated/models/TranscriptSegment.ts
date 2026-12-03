@@ -63,6 +63,7 @@ export type TranscriptSegmentCountAggregateOutputType = {
   startMs: number
   endMs: number
   text: number
+  words: number
   _all: number
 }
 
@@ -104,6 +105,7 @@ export type TranscriptSegmentCountAggregateInputType = {
   startMs?: true
   endMs?: true
   text?: true
+  words?: true
   _all?: true
 }
 
@@ -200,6 +202,7 @@ export type TranscriptSegmentGroupByOutputType = {
   startMs: number
   endMs: number
   text: string
+  words: runtime.JsonValue
   _count: TranscriptSegmentCountAggregateOutputType | null
   _avg: TranscriptSegmentAvgAggregateOutputType | null
   _sum: TranscriptSegmentSumAggregateOutputType | null
@@ -232,6 +235,7 @@ export type TranscriptSegmentWhereInput = {
   startMs?: Prisma.IntFilter<"TranscriptSegment"> | number
   endMs?: Prisma.IntFilter<"TranscriptSegment"> | number
   text?: Prisma.StringFilter<"TranscriptSegment"> | string
+  words?: Prisma.JsonFilter<"TranscriptSegment">
   transcript?: Prisma.XOR<Prisma.TranscriptScalarRelationFilter, Prisma.TranscriptWhereInput>
 }
 
@@ -242,6 +246,7 @@ export type TranscriptSegmentOrderByWithRelationInput = {
   startMs?: Prisma.SortOrder
   endMs?: Prisma.SortOrder
   text?: Prisma.SortOrder
+  words?: Prisma.SortOrder
   transcript?: Prisma.TranscriptOrderByWithRelationInput
 }
 
@@ -256,6 +261,7 @@ export type TranscriptSegmentWhereUniqueInput = Prisma.AtLeast<{
   startMs?: Prisma.IntFilter<"TranscriptSegment"> | number
   endMs?: Prisma.IntFilter<"TranscriptSegment"> | number
   text?: Prisma.StringFilter<"TranscriptSegment"> | string
+  words?: Prisma.JsonFilter<"TranscriptSegment">
   transcript?: Prisma.XOR<Prisma.TranscriptScalarRelationFilter, Prisma.TranscriptWhereInput>
 }, "id" | "transcriptId_sequence">
 
@@ -266,6 +272,7 @@ export type TranscriptSegmentOrderByWithAggregationInput = {
   startMs?: Prisma.SortOrder
   endMs?: Prisma.SortOrder
   text?: Prisma.SortOrder
+  words?: Prisma.SortOrder
   _count?: Prisma.TranscriptSegmentCountOrderByAggregateInput
   _avg?: Prisma.TranscriptSegmentAvgOrderByAggregateInput
   _max?: Prisma.TranscriptSegmentMaxOrderByAggregateInput
@@ -283,6 +290,7 @@ export type TranscriptSegmentScalarWhereWithAggregatesInput = {
   startMs?: Prisma.IntWithAggregatesFilter<"TranscriptSegment"> | number
   endMs?: Prisma.IntWithAggregatesFilter<"TranscriptSegment"> | number
   text?: Prisma.StringWithAggregatesFilter<"TranscriptSegment"> | string
+  words?: Prisma.JsonWithAggregatesFilter<"TranscriptSegment">
 }
 
 export type TranscriptSegmentCreateInput = {
@@ -291,6 +299,7 @@ export type TranscriptSegmentCreateInput = {
   startMs: number
   endMs: number
   text: string
+  words?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   transcript: Prisma.TranscriptCreateNestedOneWithoutSegmentsInput
 }
 
@@ -301,6 +310,7 @@ export type TranscriptSegmentUncheckedCreateInput = {
   startMs: number
   endMs: number
   text: string
+  words?: Prisma.JsonNullValueInput | runtime.InputJsonValue
 }
 
 export type TranscriptSegmentUpdateInput = {
@@ -309,6 +319,7 @@ export type TranscriptSegmentUpdateInput = {
   startMs?: Prisma.IntFieldUpdateOperationsInput | number
   endMs?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  words?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   transcript?: Prisma.TranscriptUpdateOneRequiredWithoutSegmentsNestedInput
 }
 
@@ -319,6 +330,7 @@ export type TranscriptSegmentUncheckedUpdateInput = {
   startMs?: Prisma.IntFieldUpdateOperationsInput | number
   endMs?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  words?: Prisma.JsonNullValueInput | runtime.InputJsonValue
 }
 
 export type TranscriptSegmentCreateManyInput = {
@@ -328,6 +340,7 @@ export type TranscriptSegmentCreateManyInput = {
   startMs: number
   endMs: number
   text: string
+  words?: Prisma.JsonNullValueInput | runtime.InputJsonValue
 }
 
 export type TranscriptSegmentUpdateManyMutationInput = {
@@ -336,6 +349,7 @@ export type TranscriptSegmentUpdateManyMutationInput = {
   startMs?: Prisma.IntFieldUpdateOperationsInput | number
   endMs?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  words?: Prisma.JsonNullValueInput | runtime.InputJsonValue
 }
 
 export type TranscriptSegmentUncheckedUpdateManyInput = {
@@ -345,6 +359,7 @@ export type TranscriptSegmentUncheckedUpdateManyInput = {
   startMs?: Prisma.IntFieldUpdateOperationsInput | number
   endMs?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  words?: Prisma.JsonNullValueInput | runtime.InputJsonValue
 }
 
 export type TranscriptSegmentListRelationFilter = {
@@ -369,6 +384,7 @@ export type TranscriptSegmentCountOrderByAggregateInput = {
   startMs?: Prisma.SortOrder
   endMs?: Prisma.SortOrder
   text?: Prisma.SortOrder
+  words?: Prisma.SortOrder
 }
 
 export type TranscriptSegmentAvgOrderByAggregateInput = {
@@ -457,6 +473,7 @@ export type TranscriptSegmentCreateWithoutTranscriptInput = {
   startMs: number
   endMs: number
   text: string
+  words?: Prisma.JsonNullValueInput | runtime.InputJsonValue
 }
 
 export type TranscriptSegmentUncheckedCreateWithoutTranscriptInput = {
@@ -465,6 +482,7 @@ export type TranscriptSegmentUncheckedCreateWithoutTranscriptInput = {
   startMs: number
   endMs: number
   text: string
+  words?: Prisma.JsonNullValueInput | runtime.InputJsonValue
 }
 
 export type TranscriptSegmentCreateOrConnectWithoutTranscriptInput = {
@@ -503,6 +521,7 @@ export type TranscriptSegmentScalarWhereInput = {
   startMs?: Prisma.IntFilter<"TranscriptSegment"> | number
   endMs?: Prisma.IntFilter<"TranscriptSegment"> | number
   text?: Prisma.StringFilter<"TranscriptSegment"> | string
+  words?: Prisma.JsonFilter<"TranscriptSegment">
 }
 
 export type TranscriptSegmentCreateManyTranscriptInput = {
@@ -511,6 +530,7 @@ export type TranscriptSegmentCreateManyTranscriptInput = {
   startMs: number
   endMs: number
   text: string
+  words?: Prisma.JsonNullValueInput | runtime.InputJsonValue
 }
 
 export type TranscriptSegmentUpdateWithoutTranscriptInput = {
@@ -519,6 +539,7 @@ export type TranscriptSegmentUpdateWithoutTranscriptInput = {
   startMs?: Prisma.IntFieldUpdateOperationsInput | number
   endMs?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  words?: Prisma.JsonNullValueInput | runtime.InputJsonValue
 }
 
 export type TranscriptSegmentUncheckedUpdateWithoutTranscriptInput = {
@@ -527,6 +548,7 @@ export type TranscriptSegmentUncheckedUpdateWithoutTranscriptInput = {
   startMs?: Prisma.IntFieldUpdateOperationsInput | number
   endMs?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  words?: Prisma.JsonNullValueInput | runtime.InputJsonValue
 }
 
 export type TranscriptSegmentUncheckedUpdateManyWithoutTranscriptInput = {
@@ -535,6 +557,7 @@ export type TranscriptSegmentUncheckedUpdateManyWithoutTranscriptInput = {
   startMs?: Prisma.IntFieldUpdateOperationsInput | number
   endMs?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  words?: Prisma.JsonNullValueInput | runtime.InputJsonValue
 }
 
 
@@ -546,6 +569,7 @@ export type TranscriptSegmentSelect<ExtArgs extends runtime.Types.Extensions.Int
   startMs?: boolean
   endMs?: boolean
   text?: boolean
+  words?: boolean
   transcript?: boolean | Prisma.TranscriptDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["transcriptSegment"]>
 
@@ -556,6 +580,7 @@ export type TranscriptSegmentSelectCreateManyAndReturn<ExtArgs extends runtime.T
   startMs?: boolean
   endMs?: boolean
   text?: boolean
+  words?: boolean
   transcript?: boolean | Prisma.TranscriptDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["transcriptSegment"]>
 
@@ -566,6 +591,7 @@ export type TranscriptSegmentSelectUpdateManyAndReturn<ExtArgs extends runtime.T
   startMs?: boolean
   endMs?: boolean
   text?: boolean
+  words?: boolean
   transcript?: boolean | Prisma.TranscriptDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["transcriptSegment"]>
 
@@ -576,9 +602,10 @@ export type TranscriptSegmentSelectScalar = {
   startMs?: boolean
   endMs?: boolean
   text?: boolean
+  words?: boolean
 }
 
-export type TranscriptSegmentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "transcriptId" | "sequence" | "startMs" | "endMs" | "text", ExtArgs["result"]["transcriptSegment"]>
+export type TranscriptSegmentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "transcriptId" | "sequence" | "startMs" | "endMs" | "text" | "words", ExtArgs["result"]["transcriptSegment"]>
 export type TranscriptSegmentInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   transcript?: boolean | Prisma.TranscriptDefaultArgs<ExtArgs>
 }
@@ -601,6 +628,7 @@ export type $TranscriptSegmentPayload<ExtArgs extends runtime.Types.Extensions.I
     startMs: number
     endMs: number
     text: string
+    words: runtime.JsonValue
   }, ExtArgs["result"]["transcriptSegment"]>
   composites: {}
 }
@@ -1031,6 +1059,7 @@ export interface TranscriptSegmentFieldRefs {
   readonly startMs: Prisma.FieldRef<"TranscriptSegment", 'Int'>
   readonly endMs: Prisma.FieldRef<"TranscriptSegment", 'Int'>
   readonly text: Prisma.FieldRef<"TranscriptSegment", 'String'>
+  readonly words: Prisma.FieldRef<"TranscriptSegment", 'Json'>
 }
     
 

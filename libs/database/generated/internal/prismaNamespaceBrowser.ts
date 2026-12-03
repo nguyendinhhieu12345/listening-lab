@@ -109,7 +109,8 @@ export const TranscriptSegmentScalarFieldEnum = {
   sequence: 'sequence',
   startMs: 'startMs',
   endMs: 'endMs',
-  text: 'text'
+  text: 'text',
+  words: 'words'
 } as const
 
 export type TranscriptSegmentScalarFieldEnum = (typeof TranscriptSegmentScalarFieldEnum)[keyof typeof TranscriptSegmentScalarFieldEnum]
