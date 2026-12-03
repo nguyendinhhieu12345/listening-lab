@@ -77,26 +77,34 @@ export class LessonUploadComponent {
     const audio = this.audioPlayer?.nativeElement;
     if (!segment || !audio) return;
 
-    // Pause first and wait for the media element to finish seeking to this sentence.
+    // Always seek to the selected segment. Wait for metadata before seeking,
+    // then start playback only after the media element confirms the seek.
     audio.pause();
     this.activeSegmentIndex.set(index);
     this.sentencePlayback.set(true);
     const targetTime = Math.max(0, segment.startMs / 1000);
-    const onSeeked = (): void => {
-      audio.removeEventListener('seeked', onSeeked);
+    const seekAndPlay = (): void => {
       if (!this.sentencePlayback() || this.activeSegmentIndex() !== index) return;
-      void audio.play().catch(() => {
-        this.sentencePlayback.set(false);
-        this.errorMessage.set('Không thể phát câu này. Hãy thử phát lại audio.');
-      });
+      const startPlayback = (): void => {
+        audio.removeEventListener('seeked', startPlayback);
+        if (!this.sentencePlayback() || this.activeSegmentIndex() !== index) return;
+        audio.currentTime = targetTime;
+        void audio.play().catch(() => {
+          this.sentencePlayback.set(false);
+          this.errorMessage.set('Không thể phát câu này. Hãy thử phát lại audio.');
+        });
+      };
+      if (Math.abs(audio.currentTime - targetTime) <= 0.025 && !audio.seeking) {
+        void audio.play().catch(() => this.sentencePlayback.set(false));
+        return;
+      }
+      audio.addEventListener('seeked', startPlayback, { once: true });
+      audio.currentTime = targetTime;
+      // Some browsers do not dispatch seeked when the target is already current.
+      if (!audio.seeking && Math.abs(audio.currentTime - targetTime) <= 0.025) startPlayback();
     };
-
-    if (Math.abs(audio.currentTime - targetTime) < 0.04 && !audio.seeking) {
-      onSeeked();
-      return;
-    }
-    audio.addEventListener('seeked', onSeeked, { once: true });
-    audio.currentTime = targetTime;
+    if (audio.readyState >= HTMLMediaElement.HAVE_METADATA) seekAndPlay();
+    else audio.addEventListener('loadedmetadata', seekAndPlay, { once: true });
   }
 
   onAudioTimeUpdate(): void {
