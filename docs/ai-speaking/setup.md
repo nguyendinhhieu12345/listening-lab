@@ -69,7 +69,7 @@ pnpm nx serve web
 cd services/ai-service
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -e ".[dev,whisper]"
+pip install -e ".[dev]"
 uvicorn listening_lab_ai.main:app --reload --port 8001
 ```
 
