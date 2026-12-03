@@ -19,9 +19,25 @@ export class ConversationService {
   async createSession(input: { level?: string; topic?: string; mode?: string }) {
     const level = (input.level ?? 'A1').toUpperCase();
     if (!['A1', 'A2', 'B1', 'B2', 'C1'].includes(level)) throw new BadRequestException('level must be A1, A2, B1, B2 or C1');
-    return this.prisma.conversationSession.create({
+    const session = await this.prisma.conversationSession.create({
       data: { level, topic: input.topic?.trim() || 'Daily Life', mode: input.mode ?? 'teacher' },
       select: { id: true, level: true, topic: true, mode: true, createdAt: true },
+    });
+    const greeting = 'Hello! Let us talk about ' + session.topic.toLowerCase() + '. What do you usually do?';
+    await this.prisma.conversationMessage.create({
+      data: { sessionId: session.id, role: 'ASSISTANT', content: greeting },
+    });
+    return session;
+  }
+
+  async listSessions() {
+    return this.prisma.conversationSession.findMany({
+      orderBy: { updatedAt: 'desc' },
+      take: 30,
+      select: {
+        id: true, level: true, topic: true, mode: true, createdAt: true, updatedAt: true,
+        messages: { orderBy: { createdAt: 'desc' }, take: 1, select: { content: true, role: true } },
+      },
     });
   }
 
