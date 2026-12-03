@@ -1,6 +1,7 @@
 <main class="speaking-page">
   <header class="page-header"><div><p class="eyebrow">LISTENING LAB · SPEAKING</p><h1>AI Speaking Partner</h1><p class="subtitle">Practice English with a local AI tutor. Type or speak, then review corrections in Vietnamese.</p></div>
     <span class="connection" [class.online]="connected"><span class="dot"></span>{{ healthMessage }}</span></header>
+  <section class="history-card" *ngIf="!session && history.length"><h2>Recent practice</h2><button class="history-item" *ngFor="let item of history" (click)="openSession(item.id)"><span><strong>{{ item.topic }}</strong><small>{{ item.level }} · {{ item.mode }} · {{ item.updatedAt | date:'medium' }}</small><small>{{ item.messages[0]?.content || 'No messages yet' }}</small></span><b>Resume →</b></button></section>
   <section class="setup-card" *ngIf="!session">
     <div class="setup-heading"><div><h2>Set up your practice</h2><p>Short answers, gentle corrections and Vietnamese explanations.</p></div><span class="model-tag">{{ modelName || 'Local model' }}</span></div>
     <div class="settings-grid">
