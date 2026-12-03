@@ -41,6 +41,8 @@ OLLAMA_BASE_URL=http://127.0.0.1:11434
 OLLAMA_CHAT_MODEL=qwen2.5:1.5b
 OLLAMA_EMBED_MODEL=nomic-embed-text
 OLLAMA_TIMEOUT_MS=120000
+AI_SERVICE_URL=http://127.0.0.1:8001
+SPEECH_TRANSCRIPTION_TIMEOUT_MS=120000
 ```
 
 NestJS reads this configuration. Do not put the Ollama URL in Angular.
@@ -62,6 +64,13 @@ Use separate PowerShell terminals:
 ```powershell
 pnpm nx serve api
 pnpm nx serve web
+
+# In a separate terminal, run the local Faster-Whisper service
+cd services/ai-service
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -e ".[dev,whisper]"
+uvicorn listening_lab_ai.main:app --reload --port 8001
 ```
 
 Open http://localhost:4200. The top navigation now includes Listening, AI Speaking and Dictation.
@@ -81,6 +90,7 @@ The seed endpoint only embeds the starter data the first time; subsequent page v
 |---|---|---|
 | GET | /api/v1/speaking/health | Check Ollama and configured model availability |
 | POST | /api/v1/speaking/knowledge/seed | Seed A1/A2 knowledge |
+| POST | /api/v1/speaking/voice/transcribe | Transcribe microphone audio with local Faster-Whisper |
 | GET | /api/v1/speaking/knowledge/search?q=...&level=A1&topic=Daily%20Life | Inspect RAG results |
 | POST | /api/v1/speaking/conversations | Create session |
 | POST | /api/v1/speaking/conversations/:id/turn/stream | Stream tutor tokens and receive final feedback |
@@ -105,6 +115,12 @@ Open http://localhost:4200/dictation. Select A1/A2/B1 and a topic, listen to the
 - RAG results empty: seed starter data and confirm exact level/topic labels.
 - API cannot connect: confirm the root .env uses `127.0.0.1` and restart NestJS.
 - Database errors: inspect migration status; do not reset a database with existing lessons.
+
+## Microphone practice
+
+Open AI Speaking, start a session, choose **Speak**, allow microphone access, then stop recording. The browser uploads a short WebM/MP4 recording to the NestJS API, which forwards it to the local Faster-Whisper service. The recognized text is inserted into the composer so you can review and edit it before sending to Ollama. Recordings are limited to 60 seconds in the UI and 25 MB at the API. This is push-to-talk, not live duplex voice.
+
+The default transcription model is `small` on CPU with int8 in the AI service. The first transcription may download/load model weights and take time. Set `WHISPER_MODEL`, `WHISPER_DEVICE` and `WHISPER_COMPUTE_TYPE` in the AI service environment to tune it.
 
 ## Security
 
