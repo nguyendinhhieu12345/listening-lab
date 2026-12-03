@@ -1,61 +1,49 @@
-# Developer workflow — AI Speaking Partner
+# Developer workflow — AI Speaking and Dictation
 
-## Feature delivery workflow
+## Feature workflow
 
-1. Inspect the existing architecture before changing shared infrastructure.
-2. Create an isolated branch from latest main: feature/ai-speaking-rag.
-3. Define the retrieval contract: every knowledge chunk has CEFR level, topic, category, source and content.
-4. Keep Ollama calls inside OllamaService; application services must not call Ollama endpoints directly.
-5. Implement ingestion and retrieval in KnowledgeService: chunk, embed, persist and rank.
-6. Implement conversation orchestration in ConversationService: retrieve context, construct tutor prompt, generate structured feedback and persist the turn.
-7. Expose HTTP routes through SpeakingController.
-8. Build the Angular experience as an isolated feature under features/speaking.
-9. Document setup, architecture and limitations.
-10. Run Prisma validation, typecheck, build and tests; inspect GitHub Actions before merging.
+1. Keep the feature isolated on `feature/ai-speaking-rag`; do not change main directly.
+2. Keep all Ollama calls inside `OllamaService`.
+3. Keep retrieval, chunking and vector ranking inside `KnowledgeService`.
+4. Keep conversation prompts, persistence and response parsing inside `ConversationService`.
+5. Expose regular JSON and streamed SSE endpoints through `SpeakingController`.
+6. Keep Angular Speaking and Dictation as separate standalone feature folders.
+7. Update docs whenever routes, environment variables, models or limitations change.
 
-## Where to make changes
+## Main files
 
-| Concern | Location |
+| Concern | File |
 |---|---|
-| LLM and embedding provider | apps/api/src/modules/speaking/ollama.service.ts |
-| Knowledge ingestion/retrieval | apps/api/src/modules/speaking/knowledge.service.ts |
-| Conversation prompt/history | apps/api/src/modules/speaking/conversation.service.ts |
-| HTTP API | apps/api/src/modules/speaking/speaking.controller.ts |
-| Angular UI | apps/web/src/app/features/speaking/ |
-| Database models | libs/database/prisma/schema.prisma |
-| SQL migration | libs/database/prisma/migrations/ |
-| Local configuration | .env.example and local .env |
-| Architecture | docs/ai-speaking/overview.md |
+| Ollama chat, embedding and token streaming | apps/api/src/modules/speaking/ollama.service.ts |
+| RAG ingestion and retrieval | apps/api/src/modules/speaking/knowledge.service.ts |
+| Conversation orchestration | apps/api/src/modules/speaking/conversation.service.ts |
+| Speaking API and SSE | apps/api/src/modules/speaking/speaking.controller.ts |
+| Speaking UI | apps/web/src/app/features/speaking/ |
+| Dictation UI and starter exercises | apps/web/src/app/features/dictation/ |
+| Routes and navigation | apps/web/src/app/app.routes.ts and app.component.ts |
+| Setup | docs/ai-speaking/setup.md |
 
-## How to extend the knowledge base
+## Latency strategy
 
-- Prefer one concept per document.
-- Keep content at one CEFR level.
-- Use stable topic names such as Daily Life, Work, Hobbies and Travel.
-- Include short examples and practice prompts.
-- Avoid copying copyrighted books or paid course content into the repository.
-- Re-ingest updated source material with the same source prefix to update its chunks.
+- Use Ollama `keep_alive: 30m` to avoid unloading the model between turns.
+- Use a short context window and generation limit for short A1/A2 practice turns.
+- Stream Ollama NDJSON chunks through an SSE endpoint so the learner sees the reply while it is generated.
+- Keep retrieval candidate count and conversation history bounded.
+- Do not claim realtime audio: current streaming is text-token streaming only.
 
-## How to change the LLM
+## RAG evaluation
 
-Change OLLAMA_CHAT_MODEL or implement another provider behind OllamaService. Do not put provider-specific logic into the controller or Angular component. Keep the structured tutor response contract stable.
+Use the same test queries for every change. For each query, record selected level/topic, expected source chunk, top retrieved title and cosine score. Include relevant and irrelevant queries, and verify level/topic filters. Do not tune prompts based only on one successful conversation.
 
-## Quality checklist
+## Dictation content
 
-- Does the tutor use vocabulary appropriate to the selected CEFR level?
-- Does it correct only genuine errors?
-- Is the Vietnamese explanation accurate and concise?
-- Does it ask one follow-up question?
-- Are retrieved chunks relevant to level and topic?
-- Does the session persist messages?
-- Does the feature work without an external API key?
+Add a unique item to the `ITEMS` array in `dictation.component.ts`. Keep A1 sentences short and familiar; increase grammar and clause complexity gradually at A2 and B1. Current audio is browser SpeechSynthesis, not recorded native audio.
 
-## Next milestones
+## Remaining milestones
 
-1. Add conversation history list and session resume UI.
-2. Add microphone capture and route recorded turns through Faster-Whisper.
-3. Add configurable TTS and playback controls.
-4. Evaluate retrieval quality with a fixed A1/A2 question set.
-5. Move JSON-vector ranking to pgvector when the corpus grows.
-6. Add authentication and learner-specific progress before public deployment.
-7. Consider LoRA fine-tuning only after collecting and evaluating a quality dataset.
+1. Add microphone capture and Faster-Whisper transcription.
+2. Add speech recognition feedback per sentence and pronunciation/accuracy scoring.
+3. Expand dictation sets and connect them to uploaded lesson transcripts.
+4. Add conversation history/resume and learner progress.
+5. Evaluate retrieval quality and move to pgvector if the corpus becomes large.
+6. Add authentication and rate limiting before public deployment.
