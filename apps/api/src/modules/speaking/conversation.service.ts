@@ -56,6 +56,7 @@ export class ConversationService {
     const history = session.messages.slice(-8);
     const references = await this.knowledge.search(text, session.level, session.topic, 3);
     await this.prisma.conversationMessage.create({ data: { sessionId, role: 'USER', content: text } });
+    await this.prisma.conversationSession.update({ where: { id: sessionId }, data: { updatedAt: new Date() } });
 
     const notes = references.map((item, index) =>
       '[' + (index + 1) + '] [' + item.level + ' | ' + item.topic + '] ' + item.content.slice(0, 500),
